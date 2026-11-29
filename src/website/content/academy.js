@@ -1,7 +1,7 @@
 // MIATA's own description of the academy, its international training network, standards, certification and
 // disclaimer (home page). Where the source documents repeated a passage it appears here once.
 //
-// The disclaimer and the "Please note" texts are legal wording: change them only with MIATA's approval.
+// The disclaimers (DISCLAIMER and STANDARDS.disclaimer) are legal wording: change them only with MIATA's approval.
 
 import {
   Activity,
@@ -24,6 +24,7 @@ import {
   ScanLine,
   ScanSearch,
   ShieldAlert,
+  Smile,
   Stethoscope,
   Target,
 } from 'lucide-react';
@@ -76,6 +77,7 @@ export const ABOUT = {
     { icon: Activity, label: 'Health Sciences' },
     { icon: Dna, label: 'Biomedical Sciences' },
     { icon: FlaskConical, label: 'Other recognised Science disciplines' },
+    { icon: Smile, label: 'Dentistry (BDS)' },
   ],
   objective:
     'Our objective is to provide aspiring ultrasound professionals with structured education, supervised practical exposure and the technical competencies necessary to develop their skills in diagnostic medical sonography.',
@@ -143,7 +145,6 @@ export const TRAINING_COUNTRIES = [
       { name: 'NHS Grampian, Scotland', hospital: true },
       { name: 'Associated hospital and clinical training facilities, where applicable', hospital: true },
     ],
-    note: 'UK-based training activities are coordinated under the professional supervision of Jaichandran, Chief Sonographer and Ultrasound Coordinator (UK).',
   },
   {
     code: 'MY',
@@ -228,8 +229,15 @@ export const STANDARDS = {
     'MIATA aims to maintain consistency in its academic delivery and practical training protocols across all four countries, taking into account the applicable requirements and professional guidance relevant to each jurisdiction.',
   notice:
     'These references are used to support the development of educational content and practical competencies. They do not mean that MIATA is accredited, approved, endorsed or formally recognised by ARDMS, HCPC, SoR or ASMIRT.',
+  // One disclaimer for all four organisations, shown below them (MIATA's wording, 27 Nov 2026).
+  disclaimer: [
+    'MIATA develops and delivers its educational programmes and employer-based clinical training in accordance with relevant professional guidelines, educational standards and clinical competency frameworks established by ARDMS, ASMIRT, SoR and HCPC.',
+    'MIATA provides structured clinical training through affiliated training facilities and authorised clinical supervisors, and will supply graduates with the necessary course certificates, academic transcripts, educational documentation and clinical training logs, duly signed by authorised supervisors, to support their professional registration or certification applications.',
+    'However, obtaining registration, accreditation or certification with ARDMS, ASMIRT, SoR, HCPC or any other professional body remains the individual student’s responsibility. MIATA facilitates the application process but cannot guarantee registration or recognition, as all decisions rest exclusively with the respective professional bodies and are subject to their eligibility requirements and individual case-by-case assessments.',
+  ],
 };
 
+/** ARDMS, HCPC, SoR and ASMIRT (home page Standards section and the Accreditation page). */
 export const ORGANISATIONS = [
   {
     acronym: 'ARDMS',
@@ -238,7 +246,10 @@ export const ORGANISATIONS = [
     reference:
       'Our ultrasound curriculum incorporates relevant ARDMS examination domains, anatomical knowledge, scanning protocols, pathology recognition and sonographic principles to help prepare students for professional examinations.',
     role: 'The American Registry for Diagnostic Medical Sonography (ARDMS) administers professional examinations and credentials in diagnostic medical sonography and related disciplines. Eligibility requirements, examination pathways, documentation requirements and credentialing rules are determined solely by ARDMS and may change over time.',
-    note: 'MIATA training may assist students in developing relevant knowledge and practical skills, but completion of a MIATA program does not guarantee ARDMS examination eligibility, examination success or credential award.',
+    website: 'https://www.ardms.org',
+    // The organisation's official logo (accreditation page), e.g. '/assets/images/accreditation/ardms.png'.
+    // Use it only with the organisation's permission; until it is set, the acronym is shown instead.
+    logo: null,
   },
   {
     acronym: 'HCPC',
@@ -247,7 +258,10 @@ export const ORGANISATIONS = [
     reference:
       'Our training framework considers relevant HCPC standards of conduct, performance and ethics, particularly those relating to patient safety, professional responsibility and clinical practice where applicable.',
     role: 'The Health and Care Professions Council (HCPC) is the statutory regulator for a range of health and care professions in the United Kingdom. Where an individual’s intended role falls within an HCPC-regulated profession, the individual must satisfy the applicable registration, education, conduct, language and professional requirements established by HCPC.',
-    note: 'MIATA does not provide HCPC registration and does not guarantee that its courses or certificates will be accepted as evidence of eligibility for HCPC registration.',
+    website: 'https://www.hcpc-uk.org',
+    // The organisation's official logo (accreditation page), e.g. '/assets/images/accreditation/hcpc.png'.
+    // Use it only with the organisation's permission; until it is set, the acronym is shown instead.
+    logo: null,
   },
   {
     acronym: 'SoR',
@@ -256,7 +270,10 @@ export const ORGANISATIONS = [
     reference:
       'We refer to applicable SoR professional guidance and recommendations concerning ultrasound education, clinical practice, professional conduct and medical imaging standards.',
     role: 'The Society and College of Radiographers (SoR) provides professional guidance, standards and resources relevant to radiography, medical imaging and ultrasound practice in the United Kingdom. SoR guidance may inform professional practice, education, clinical governance and workforce expectations.',
-    note: 'MIATA may refer to relevant SoR guidance when developing educational content; however, MIATA is not a substitute for an approved university qualification, employer-based clinical training, professional registration or any other requirement established by SoR, HCPC or an employing organisation.',
+    website: 'https://www.sor.org',
+    // The organisation's official logo (accreditation page), e.g. '/assets/images/accreditation/sor.png'.
+    // Use it only with the organisation's permission; until it is set, the acronym is shown instead.
+    logo: null,
   },
   {
     acronym: 'ASMIRT',
@@ -265,7 +282,10 @@ export const ORGANISATIONS = [
     reference:
       'Our Australian training framework considers relevant ASMIRT professional guidance, sonography practice expectations, scanning protocols and applicable skills assessment requirements.',
     role: 'The Australian Society of Medical Imaging and Radiation Therapy (ASMIRT) is a professional organisation representing medical imaging and radiation therapy practitioners in Australia. ASMIRT may assess qualifications, education, clinical experience and other evidence in accordance with its applicable policies and requirements.',
-    note: 'MIATA course completion does not guarantee ASMIRT recognition, membership, accreditation, registration, skills assessment approval or eligibility to practise in Australia.',
+    website: 'https://www.asmirt.org',
+    // The organisation's official logo (accreditation page), e.g. '/assets/images/accreditation/asmirt.png'.
+    // Use it only with the organisation's permission; until it is set, the acronym is shown instead.
+    logo: null,
   },
 ];
 

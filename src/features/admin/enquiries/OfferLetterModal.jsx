@@ -21,9 +21,11 @@ import { api, download } from '@/services/api';
 import { durationLabel, formatDate, formatDateTime, todayIso } from '@/utils/format';
 import {
   OFFER_STATUS,
+  OFFER_TYPES,
   STUDY_MODES,
   courseEndDate,
   feeSummary,
+  hasPaymentTerms,
   letterAmount,
   sourceList,
   toFormValues,
@@ -31,31 +33,32 @@ import {
   validateOffer,
 } from './offerLetter';
 
-/** Pending / Generated / Sent badge of an enquiry's conditional offer letter. */
+/** Pending / Generated / Sent badge of one of an enquiry's offer letters. */
 export function OfferStatusBadge({ status }) {
   const meta = OFFER_STATUS[status] ?? OFFER_STATUS.pending;
   return <StatusBadge status={status} label={meta.label} tone={meta.tone} />;
 }
 
 /**
- * Prepare, preview and e-mail the Conditional Letter of Offer of one enquiry.
- * Details (prefilled from the enquiry, a matching student profile and the course catalogue) → Generate → PDF preview →
- * Send. The preview is the exact PDF the student receives.
+ * Prepare, preview and e-mail one of an enquiry's Letters of Offer: `type` 'conditional' or 'unconditional'.
+ * Details (prefilled from the enquiry, a matching student profile and the course catalogue; an unconditional letter from
+ * the conditional one when there is one) → Generate → PDF preview → Send. The preview is the exact PDF the student
+ * receives.
  */
-export function OfferLetterModal({ enquiryId, onClose, onChange }) {
-  const path = `/admin/enquiries/${enquiryId}/offer-letter`;
+export function OfferLetterModal({ enquiryId, type = 'conditional', onClose, onChange }) {
+  const path = `/admin/enquiries/${enquiryId}/offer-letters/${type}`;
   const state = useFetch(path);
   if (!state.data) {
     return (
-      <Modal open title="Conditional offer letter" onClose={onClose} size="lg">
+      <Modal open title={OFFER_TYPES[type].title} onClose={onClose} size="lg">
         {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : <PageLoader />}
       </Modal>
     );
   }
-  return <OfferLetterDialog path={path} data={state.data} setData={state.setData} onClose={onClose} onChange={onChange} />;
+  return <OfferLetterDialog path={path} type={type} data={state.data} setData={state.setData} onClose={onClose} onChange={onChange} />;
 }
 
-function OfferLetterDialog({ path, data, setData, onClose, onChange }) {
+function OfferLetterDialog({ path, type, data, setData, onClose, onChange }) {
   const toast = useToast();
   const formId = useId();
   const { run, busy } = useApiAction();
@@ -63,16 +66,20 @@ function OfferLetterDialog({ path, data, setData, onClose, onChange }) {
   const [step, setStep] = useState(letter ? 'preview' : 'details');
   const [confirmResend, setConfirmResend] = useState(false);
   const form = useForm(toFormValues(data.draft));
+  const { title, short } = OFFER_TYPES[type];
 
-  const save = form.submit(async (values) => {
-    const res = await api.put(path, toPayload(values));
-    setData(res.data);
-    form.setValues(toFormValues(res.data.draft));
-    setConfirmResend(false);
-    setStep('preview');
-    onChange?.();
-    toast.success(letter ? 'Offer letter updated' : `Offer letter ${res.data.offerLetter.referenceNumber} generated`);
-  }, validateOffer);
+  const save = form.submit(
+    async (values) => {
+      const res = await api.put(path, toPayload(values, type));
+      setData(res.data);
+      form.setValues(toFormValues(res.data.draft));
+      setConfirmResend(false);
+      setStep('preview');
+      onChange?.();
+      toast.success(letter ? `${title} updated` : `${short} offer letter ${res.data.offerLetter.referenceNumber} generated`);
+    },
+    (values) => validateOffer(values, type),
+  );
 
   const send = () =>
     run(() => api.post(`${path}/send`), {
@@ -82,8 +89,8 @@ function OfferLetterDialog({ path, data, setData, onClose, onChange }) {
         setConfirmResend(false);
         onChange?.();
         const { delivery } = res.data;
-        if (delivery.status === 'sent') toast.success(`Offer letter e-mailed to ${email.to}`);
-        else toast.error(`The offer letter could not be e-mailed: ${delivery.error || 'unknown error'}`);
+        if (delivery.status === 'sent') toast.success(`${title} e-mailed to ${email.to}`);
+        else toast.error(`The ${title.toLowerCase()} could not be e-mailed: ${delivery.error || 'unknown error'}`);
       },
     });
 
@@ -115,17 +122,17 @@ function OfferLetterDialog({ path, data, setData, onClose, onChange }) {
         {letter ? 'Back to preview' : 'Cancel'}
       </Button>
       <Button type="submit" form={formId} icon={FileText} loading={form.submitting}>
-        {letter ? 'Save and preview' : 'Generate offer letter'}
+        {letter ? 'Save and preview' : `Generate ${short.toLowerCase()} letter`}
       </Button>
     </>
   );
 
   return (
-    <Modal open title={`Conditional offer letter · ${enquiry.name}`} onClose={onClose} size="xl" footer={footer}>
+    <Modal open title={`${title} · ${enquiry.name}`} onClose={onClose} size="xl" footer={footer}>
       {preview ? (
         <PreviewStep path={path} letter={letter} email={email} />
       ) : (
-        <DetailsStep formId={formId} form={form} onSubmit={save} data={data} />
+        <DetailsStep formId={formId} form={form} onSubmit={save} data={data} type={type} />
       )}
     </Modal>
   );
@@ -133,11 +140,12 @@ function OfferLetterDialog({ path, data, setData, onClose, onChange }) {
 
 // ─── Step 1: details ────────────────────────────────────────────────────
 
-function DetailsStep({ formId, form, onSubmit, data }) {
+function DetailsStep({ formId, form, onSubmit, data, type }) {
   const { courses, email, prefilledFrom, offerLetter: letter } = data;
   const { values, errors, set } = form;
   const course = courses.find((c) => String(c.id) === values.courseId);
   const fees = feeSummary(values);
+  const paymentTerms = hasPaymentTerms(type);
 
   const courseOptions = [
     { value: '', label: 'Not from the course catalogue' },
@@ -282,30 +290,41 @@ function DetailsStep({ formId, form, onSubmit, data }) {
             value={values.tuitionFee}
             onChange={set('tuitionFee')}
             error={errors.tuitionFee}
+            hint={paymentTerms ? undefined : 'Printed in the programme details'}
           />
-          <TextField
-            label="Initial deposit"
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            value={values.depositAmount}
-            onChange={set('depositAmount')}
-            error={errors.depositAmount}
-            hint="Non-refundable"
-          />
-          <TextField
-            label="Full-payment discount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={values.fullPaymentDiscount}
-            onChange={set('fullPaymentDiscount')}
-            error={errors.fullPaymentDiscount}
-            hint="0 = no discount"
-          />
+          {paymentTerms && (
+            <>
+              <TextField
+                label="Initial deposit"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={values.depositAmount}
+                onChange={set('depositAmount')}
+                error={errors.depositAmount}
+                hint="Non-refundable"
+              />
+              <TextField
+                label="Full-payment discount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={values.fullPaymentDiscount}
+                onChange={set('fullPaymentDiscount')}
+                error={errors.fullPaymentDiscount}
+                hint="0 = no discount"
+              />
+            </>
+          )}
         </div>
-        {fees.valid && (
+        {!paymentTerms && (
+          <p className="offer-form__note">
+            The unconditional letter states that all conditions are met. It has no deposit, instalment, discount or bank details, and no
+            Annexure.
+          </p>
+        )}
+        {paymentTerms && fees.valid && (
           <div className="offer-summary" aria-live="polite">
             <div>
               <span>Instalment option</span>

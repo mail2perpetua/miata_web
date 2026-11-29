@@ -5,6 +5,7 @@ import { DisclaimerSection } from '../sections/DisclaimerSection';
 import { FacultySection } from '../sections/FacultySection';
 import { HomeHighlights } from '../sections/HomeHighlights';
 import { StandardsSection } from '../sections/StandardsSection';
+import { TestimonialsSection } from '../sections/TestimonialsSection';
 import { TrainingApproachSection } from '../sections/TrainingApproachSection';
 import { TrainingNetworkSection } from '../sections/TrainingNetworkSection';
 import { TrainingPartnersSection } from '../sections/TrainingPartnersSection';
@@ -34,6 +35,8 @@ export default function HomePage() {
 
       <CertificationSection />
       <VisionSection />
+      {/* Student testimonials: shown once real testimonies are added (content/highlights.js) */}
+      <TestimonialsSection />
       <DisclaimerSection />
     </WebsitePage>
   );

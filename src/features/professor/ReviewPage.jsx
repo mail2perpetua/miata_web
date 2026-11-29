@@ -7,7 +7,8 @@ import { api } from '@/services/api';
 import { formatDateTime } from '@/utils/format';
 import { AttemptsList, CommentBox, ResubmitHint, ReviewFeed } from '@/features/shared/SubmissionThread';
 
-function DecisionPanel({ submission, onReviewed }) {
+/** Completed / Rework decision on the latest attempt. `base` is the portal ('/professor' or '/admin'). */
+export function DecisionPanel({ base = '/professor', submission, onReviewed }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [feedback, setFeedback] = useState('');
@@ -31,7 +32,7 @@ function DecisionPanel({ submission, onReviewed }) {
     setBusy(decision);
     setError(null);
     try {
-      const res = await api.post(`/professor/submissions/${submission.id}/review`, { decision, feedback: feedback.trim() || undefined });
+      const res = await api.post(`${base}/submissions/${submission.id}/review`, { decision, feedback: feedback.trim() || undefined });
       toast.success(decision === 'completed' ? 'Marked as Completed' : 'Rework requested');
       if (res.data.courseCompleted) toast.info(`${submission.studentName} has now completed the course.`);
       setFeedback('');

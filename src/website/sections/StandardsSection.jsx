@@ -1,6 +1,21 @@
-import { Info, ShieldCheck } from 'lucide-react';
+import { Info, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ORGANISATIONS, STANDARDS } from '../content/academy';
 import { SectionTitle } from './SectionTitle';
+
+/** MIATA's disclaimer covering all four organisations (shown once, below them; also on the Accreditation page). */
+export function StandardsDisclaimer({ className = '' }) {
+  return (
+    <aside className={`home-standards__disclaimer wow fadeInUp${className ? ` ${className}` : ''}`} data-wow-delay="100ms">
+      <h3 className="home-standards__disclaimer-title">
+        <ShieldAlert size={22} strokeWidth={2} aria-hidden="true" />
+        Disclaimer
+      </h3>
+      {STANDARDS.disclaimer.map((paragraph) => (
+        <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+      ))}
+    </aside>
+  );
+}
 
 /** International training: ARDMS, HCPC, SoR and ASMIRT — how MIATA refers to each, and what each organisation does. */
 export function StandardsSection() {
@@ -30,15 +45,10 @@ export function StandardsSection() {
                 <h4 className="home-org__label">About {org.acronym}</h4>
                 <p>{org.role}</p>
               </div>
-              <p className="home-org__note">
-                <Info size={18} strokeWidth={2} aria-hidden="true" />
-                <span>
-                  <strong>Please note:</strong> {org.note}
-                </span>
-              </p>
             </article>
           ))}
         </div>
+        <StandardsDisclaimer />
         <div className="home-governance wow fadeInUp" data-wow-delay="100ms">
           <span className="home-icon">
             <ShieldCheck size={26} strokeWidth={1.8} aria-hidden="true" />

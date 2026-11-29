@@ -1,9 +1,11 @@
-import { BookOpen, GraduationCap, UsersRound } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { BookOpen, GraduationCap, Plus, UsersRound } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AsyncContent, Button, Card, EmptyState, PageHeader, SearchInput, StatusBadge } from '@/components';
 import { useFetch } from '@/hooks/useFetch';
+import { useCreateDialog } from '@/hooks/useListQuery';
 import { moduleStatusLabel } from '@/features/shared/moduleStatus';
 import { dateRange } from '@/utils/format';
+import { ModuleFormModal } from './ModuleFormModal';
 import { ModuleRow, ModuleStatusSummary, ModuleStatusTabs } from './ModuleStatusCard';
 import { useModuleStatus } from './useModuleStatus';
 
@@ -84,6 +86,8 @@ function byCohort(modules) {
  */
 export default function ModulesPage() {
   const state = useFetch('/professor/modules');
+  const navigate = useNavigate();
+  const [adding, setAdding] = useCreateDialog();
   const [params, setParams] = useSearchParams();
   const grouping = params.get('group') === 'cohort' ? 'cohort' : 'course';
   const status = params.get('status') ?? 'all';
@@ -105,7 +109,13 @@ export default function ModulesPage() {
       <PageHeader
         title="Modules"
         subtitle="Every module you teach, by course or cohort: its topics, its sessions, and how far teaching has got."
+        actions={
+          <Button icon={Plus} onClick={() => setAdding(true)}>
+            Add Module
+          </Button>
+        }
       />
+      <ModuleFormModal open={adding} onClose={() => setAdding(false)} onSaved={(m) => m && navigate(`/professor/modules/${m.id}`)} />
       <AsyncContent state={state}>
         {(modules) => {
           if (!modules.length) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CirclePlay, Eye, EyeOff, Play, Upload } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { CirclePlay, Eye, EyeOff, FileUp, ImageUp, Play, Upload } from 'lucide-react';
 import {
   Button,
   Card,
@@ -13,6 +14,7 @@ import {
   PageLoader,
   SearchInput,
   StatusBadge,
+  Tabs,
   useConfirm,
 } from '@/components';
 import { useApiAction } from '@/hooks/useApiAction';
@@ -23,10 +25,34 @@ import { formatBytes, formatDate, formatDuration } from '@/utils/format';
 import { AvailabilityChips } from '../shared/BatchAvailability';
 import { actionsColumn } from '../shared/columns';
 import { RowActions } from '../shared/RowActions';
+import { MaterialFilesTab } from './MaterialFilesTab';
 import { VideoFormModal } from './VideoFormModal';
 
-function PreviewModal({ video, onClose }) {
-  const access = useFetch(`/admin/videos/${video.id}/access`);
+// Admins upload documents and images here too, each on its own tab (stored as course material, so students find them
+// under Course Materials). `?tab=` picks the tab; videos when absent. The professors' Videos page is videos only.
+const UPLOAD_TABS = [
+  { value: 'videos', label: 'Videos' },
+  { value: 'documents', label: 'Documents', fileType: 'document' },
+  { value: 'images', label: 'Images', fileType: 'image' },
+];
+
+const FILE_TAB_HEADERS = {
+  document: {
+    subtitle:
+      'Upload slides, notes, handouts and readings and share them with a course, module or batch. Students find them under Course Materials.',
+    action: 'Upload Document',
+    icon: FileUp,
+  },
+  image: {
+    subtitle:
+      'Upload diagrams, scans and reference images and share them with a course, module or batch. Students find them under Course Materials.',
+    action: 'Upload Image',
+    icon: ImageUp,
+  },
+};
+
+function PreviewModal({ base, video, onClose }) {
+  const access = useFetch(`${base}/videos/${video.id}/access`);
   return (
     <Modal open title={video.title} onClose={onClose} size="xl">
       {access.data ? (
@@ -40,19 +66,84 @@ function PreviewModal({ video, onClose }) {
   );
 }
 
-export default function VideosPage() {
-  const { query, apiQuery, update, setPage, setSort } = useListQuery({ sort: 'created_at' });
-  const state = useFetch('/admin/videos', apiQuery);
-  const courses = useFetch('/admin/lookups/courses');
-  const batches = useFetch('/admin/lookups/batches');
+/**
+ * Lecture videos. Admins ('/admin') manage every video; professors ('/professor') upload to their courses and modules (or
+ * for their batches) and see the videos of the courses they teach, managing those in their scope. Admins also get the
+ * Documents and Images tabs (UPLOAD_TABS).
+ */
+export default function VideosPage({ base = '/admin' }) {
+  const isAdmin = base === '/admin';
+  const [params, setParams] = useSearchParams();
+  const activeTab = (isAdmin && UPLOAD_TABS.find((t) => t.value === params.get('tab'))) || UPLOAD_TABS[0];
+  const fileType = activeTab.fileType;
+  const courses = useFetch(isAdmin ? '/admin/lookups/courses' : '/professor/worksheet-options/courses');
+  const batches = useFetch(isAdmin ? '/admin/lookups/batches' : '/professor/batches');
   const [uploading, setUploading] = useCreateDialog();
+  const header = fileType
+    ? FILE_TAB_HEADERS[fileType]
+    : {
+        subtitle: isAdmin
+          ? 'Upload lecture videos and assign them to courses, modules and lessons.'
+          : 'Upload lecture videos to your courses and modules, or for your batches. Students are notified when a video is published.',
+        action: 'Upload Video',
+        icon: Upload,
+      };
+
+  return (
+    <>
+      <PageHeader
+        title={isAdmin ? 'Video Upload' : 'Videos'}
+        subtitle={header.subtitle}
+        actions={
+          <Button icon={header.icon} onClick={() => setUploading(true)}>
+            {header.action}
+          </Button>
+        }
+      />
+      {isAdmin && (
+        <Tabs
+          label="What to upload"
+          tabs={UPLOAD_TABS}
+          value={activeTab.value}
+          // A new tab starts with its own filters (and no open dialog).
+          onChange={(value) => setParams(value === 'videos' ? {} : { tab: value }, { replace: true })}
+        />
+      )}
+      {fileType ? (
+        <MaterialFilesTab
+          key={fileType}
+          base={base}
+          fileType={fileType}
+          courses={courses.data ?? []}
+          batches={batches.data ?? []}
+          uploading={uploading}
+          setUploading={setUploading}
+        />
+      ) : (
+        <VideoLibrary
+          base={base}
+          courses={courses.data ?? []}
+          batches={batches.data ?? []}
+          uploading={uploading}
+          setUploading={setUploading}
+        />
+      )}
+    </>
+  );
+}
+
+/** The videos list with its upload, edit and preview dialogs (the Videos tab). */
+function VideoLibrary({ base, courses, batches, uploading, setUploading }) {
+  const isAdmin = base === '/admin';
+  const { query, apiQuery, update, setPage, setSort } = useListQuery({ sort: 'created_at' });
+  const state = useFetch(`${base}/videos`, apiQuery);
   const [editing, setEditing] = useState(null);
   const [previewing, setPreviewing] = useState(null);
   const confirm = useConfirm();
   const { run } = useApiAction();
 
   const togglePublish = (v) =>
-    run(() => api.patch(`/admin/videos/${v.id}/publish`, { isPublished: !v.isPublished }), {
+    run(() => api.patch(`${base}/videos/${v.id}/publish`, { isPublished: !v.isPublished }), {
       success: v.isPublished ? 'Video unpublished' : 'Video published — enrolled students were notified',
       onDone: state.reload,
     });
@@ -64,36 +155,27 @@ export default function VideosPage() {
       confirmLabel: 'Delete video',
       danger: true,
     });
-    if (ok) await run(() => api.delete(`/admin/videos/${v.id}`), { success: 'Video deleted', onDone: state.reload });
+    if (ok) await run(() => api.delete(`${base}/videos/${v.id}`), { success: 'Video deleted', onDone: state.reload });
   };
 
   return (
     <>
-      <PageHeader
-        title="Video Upload"
-        subtitle="Upload lecture videos and assign them to courses, modules and lessons."
-        actions={
-          <Button icon={Upload} onClick={() => setUploading(true)}>
-            Upload Video
-          </Button>
-        }
-      />
       <Card flush>
         <div className="toolbar">
           <SearchInput value={query.search} onSearch={(search) => update({ search })} placeholder="Search videos, courses or modules" />
           <FilterSelect
             label="Course"
-            allLabel="All courses"
+            allLabel={isAdmin ? 'All courses' : 'All my courses'}
             value={query.courseId}
             onChange={(courseId) => update({ courseId })}
-            options={(courses.data ?? []).map((c) => ({ value: c.id, label: c.title }))}
+            options={courses.map((c) => ({ value: c.id, label: c.title }))}
           />
           <FilterSelect
             label="Batch"
             allLabel="All batches"
             value={query.batchId}
             onChange={(batchId) => update({ batchId })}
-            options={(batches.data ?? []).map((b) => ({ value: b.id, label: `Available to ${b.name}` }))}
+            options={batches.map((b) => ({ value: b.id, label: `Available to ${b.name}` }))}
           />
           <FilterSelect
             label="Visibility"
@@ -175,33 +257,49 @@ export default function VideosPage() {
                   </span>
                 ),
               },
-              actionsColumn((v) => (
-                <RowActions
-                  label={v.title}
-                  viewIcon={CirclePlay}
-                  onView={() => setPreviewing(v)}
-                  onEdit={() => setEditing(v)}
-                  onDelete={() => remove(v)}
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={v.isPublished ? EyeOff : Eye}
-                    tooltip={v.isPublished ? 'Unpublish' : 'Publish'}
-                    onClick={() => togglePublish(v)}
-                    aria-label={v.isPublished ? `Unpublish ${v.title}` : `Publish ${v.title}`}
-                  />
-                </RowActions>
-              )),
+              actionsColumn((v) =>
+                v.canManage === false ? (
+                  <span className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                    <Button variant="ghost" size="sm" icon={CirclePlay} onClick={() => setPreviewing(v)} aria-label={`Watch ${v.title}`} />
+                    <span className="muted nowrap" title="Managed by the course’s professors or an admin">
+                      View only
+                    </span>
+                  </span>
+                ) : (
+                  <RowActions
+                    label={v.title}
+                    viewIcon={CirclePlay}
+                    onView={() => setPreviewing(v)}
+                    onEdit={() => setEditing(v)}
+                    onDelete={() => remove(v)}
+                  >
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={v.isPublished ? EyeOff : Eye}
+                      tooltip={v.isPublished ? 'Unpublish' : 'Publish'}
+                      onClick={() => togglePublish(v)}
+                      aria-label={v.isPublished ? `Unpublish ${v.title}` : `Publish ${v.title}`}
+                    />
+                  </RowActions>
+                ),
+              ),
             ]}
             empty={<EmptyState icon={CirclePlay} title="No videos yet" message="Upload the first lecture video." />}
           />
         )}
         <Pagination meta={state.meta} onPage={setPage} noun="videos" />
       </Card>
-      <VideoFormModal open={uploading} defaultCourseId={query.courseId} onClose={() => setUploading(false)} onSaved={state.reload} />
-      <VideoFormModal open={Boolean(editing)} video={editing} onClose={() => setEditing(null)} onSaved={state.reload} />
-      {previewing && <PreviewModal video={previewing} onClose={() => setPreviewing(null)} />}
+      <VideoFormModal
+        base={base}
+        open={uploading}
+        defaultCourseId={query.courseId}
+        defaultModuleId={query.moduleId}
+        onClose={() => setUploading(false)}
+        onSaved={state.reload}
+      />
+      <VideoFormModal base={base} open={Boolean(editing)} video={editing} onClose={() => setEditing(null)} onSaved={state.reload} />
+      {previewing && <PreviewModal base={base} video={previewing} onClose={() => setPreviewing(null)} />}
     </>
   );
 }

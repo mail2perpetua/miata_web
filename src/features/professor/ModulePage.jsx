@@ -1,6 +1,23 @@
 import { useState } from 'react';
-import { CalendarDays, ChartColumn, ClipboardList, Flag, ListOrdered, Save, Users, UsersRound } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import {
+  Award,
+  CalendarDays,
+  ChartColumn,
+  CirclePlay,
+  ClipboardList,
+  Flag,
+  FolderOpen,
+  Link2,
+  ListOrdered,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  Users,
+  UsersRound,
+  Video,
+} from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   AsyncContent,
   Button,
@@ -23,12 +40,16 @@ import {
   designation,
   sessionWindow,
 } from '@/features/shared/classes';
+import { MaterialFormModal } from '@/features/shared/materials/MaterialFormModal';
+import { MaterialOpenButton, MaterialTitle } from '@/features/shared/materials/MaterialsManagerPage';
 import { MODULE_STATUSES, moduleStatusDetail, moduleStatusLabel } from '@/features/shared/moduleStatus';
+import { SessionLinksModal } from '@/features/shared/SessionLinksModal';
 import { sessionLength, weekLabel, weeksLabel } from '@/features/shared/timetable';
 import { useApiAction } from '@/hooks/useApiAction';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
 import { dateRange } from '@/utils/format';
+import { ModuleFormModal, TopicFormModal } from './ModuleFormModal';
 
 // Sessions shown in the schedule before "Show all".
 const SCHEDULE_ROWS = 8;
@@ -120,7 +141,7 @@ function TeachingProgress({ module: m }) {
           ['Next session', m.nextSession ? `${classWhenShort(m.nextSession)} · ${m.nextSession.lecturerName ?? 'no lecturer'}` : '—'],
           ['Weeks', m.weeks.length ? weeksLabel(m.weeks) : 'Not on the timetable'],
           ['Curriculum topics', m.topicCount],
-          ['Videos · assignments', `${m.videoCount} · ${m.assignmentCount}`],
+          ['Videos · assignments · materials', `${m.videoCount} · ${m.assignmentCount} · ${m.materialCount}`],
         ].map(([label, value]) => (
           <div key={label} className="kv-row">
             <span className="muted">{label}</span>
@@ -132,9 +153,32 @@ function TeachingProgress({ module: m }) {
   );
 }
 
-/** The module's weekly sessions: week, date and day, time, topic, lecturer (the professor's own marked) and status. */
-function SessionSchedule({ module: m }) {
+/** The class and recording links of a session, as small links (or a dash). */
+function SessionLinks({ session: s }) {
+  if (!s.meetingUrl && !s.recordingUrl) return <span className="muted">—</span>;
+  return (
+    <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+      {s.meetingUrl && (
+        <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="nowrap">
+          <Video size={14} style={{ verticalAlign: -2 }} aria-hidden="true" /> Class
+        </a>
+      )}
+      {s.recordingUrl && (
+        <a href={s.recordingUrl} target="_blank" rel="noopener noreferrer" className="nowrap">
+          <CirclePlay size={14} style={{ verticalAlign: -2 }} aria-hidden="true" /> Recording
+        </a>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The module's weekly sessions: week, date and day, time, topic, lecturer (the professor's own marked), status and class
+ * links (the online class and its recording), which the professor sets here.
+ */
+function SessionSchedule({ module: m, onLinksSaved }) {
   const [showAll, setShowAll] = useState(false);
+  const [editing, setEditing] = useState(null);
   const shown = showAll ? m.sessions : sessionWindow(m.sessions, SCHEDULE_ROWS);
   return (
     <Card
@@ -186,7 +230,31 @@ function SessionSchedule({ module: m }) {
                 return <StatusBadge status={classState(s)} label={label} tone={tone} />;
               },
             },
+            { key: 'links', header: 'Class links', render: (s) => <SessionLinks session={s} /> },
+            {
+              key: 'edit',
+              header: <span className="sr-only">Edit links</span>,
+              align: 'right',
+              render: (s) => (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={Link2}
+                  tooltip="Add or change the class links"
+                  onClick={() => setEditing(s)}
+                  aria-label={`Class links for ${s.topic}`}
+                />
+              ),
+            },
           ]}
+        />
+      )}
+      {editing && (
+        <SessionLinksModal
+          base="/professor"
+          session={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => onLinksSaved(saved)}
         />
       )}
       {m.sessions.length > SCHEDULE_ROWS && (
@@ -200,10 +268,27 @@ function SessionSchedule({ module: m }) {
   );
 }
 
-/** The module's curriculum topics in order. */
-function Topics({ module: m }) {
+/** The module's curriculum topics in order, which the professor adds, edits and deletes. */
+function Topics({ module: m, onChanged }) {
+  const [editing, setEditing] = useState(null); // a topic, or 'new'
+  const confirm = useConfirm();
+  const { run } = useApiAction();
+  const remove = async (t) => {
+    if (await confirm({ title: `Delete the topic “${t.title}”?`, confirmLabel: 'Delete', danger: true })) {
+      await run(() => api.delete(`/professor/topics/${t.id}`), { success: 'Topic deleted', onDone: onChanged });
+    }
+  };
   return (
-    <Card title={`Curriculum topics (${m.topics.length})`} icon={ListOrdered} flush>
+    <Card
+      title={`Curriculum topics (${m.topics.length})`}
+      icon={ListOrdered}
+      action={
+        <Button variant="ghost" size="sm" icon={Plus} onClick={() => setEditing('new')}>
+          Add topic
+        </Button>
+      }
+      flush
+    >
       {m.topics.length ? (
         <ol className="list module-topics">
           {m.topics.map((t) => (
@@ -218,12 +303,70 @@ function Topics({ module: m }) {
                   </div>
                 )}
               </div>
+              <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(t)} aria-label={`Edit ${t.title}`} />
+              <Button variant="ghost" size="sm" icon={Trash2} onClick={() => remove(t)} aria-label={`Delete ${t.title}`} />
             </li>
           ))}
         </ol>
       ) : (
-        <EmptyState icon={ListOrdered} title="No curriculum topics" message="An administrator adds topics to the module." />
+        <EmptyState icon={ListOrdered} title="No curriculum topics" message="Add the topics this module covers." />
       )}
+      <TopicFormModal
+        moduleId={m.id}
+        open={Boolean(editing)}
+        topic={editing === 'new' ? null : editing}
+        onClose={() => setEditing(null)}
+        onSaved={onChanged}
+      />
+    </Card>
+  );
+}
+
+/** Documents and links shared in the module (published and drafts), with a shortcut to add more. */
+function Materials({ module: m }) {
+  const state = useFetch('/professor/materials', { moduleId: m.id, pageSize: 50, sort: 'position', order: 'asc' });
+  const [adding, setAdding] = useState(false);
+  const rows = state.data ?? [];
+  return (
+    <Card
+      title={`Course material (${state.meta?.total ?? rows.length})`}
+      icon={FolderOpen}
+      subtitle="Slides, notes, readings and links for this module."
+      action={
+        <Button variant="ghost" size="sm" icon={Plus} onClick={() => setAdding(true)}>
+          Add
+        </Button>
+      }
+      flush
+    >
+      {rows.length ? (
+        <ul className="list">
+          {rows.map((x) => (
+            <li key={x.id} className="list__item">
+              <div className="list__main">
+                <MaterialTitle material={x} />
+              </div>
+              {!x.isPublished && <StatusBadge status="draft" />}
+              <MaterialOpenButton path={`/professor/materials/${x.id}/file`} material={x} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState icon={FolderOpen} title="No material yet" message="Upload PowerPoint slides, Word or PDF documents, or share a link." />
+      )}
+      <div style={{ padding: '6px 22px 10px' }}>
+        <Button variant="ghost" size="sm" to={`/professor/materials?courseId=${m.courseId}&moduleId=${m.id}`}>
+          Manage all material
+        </Button>
+      </div>
+      <MaterialFormModal
+        base="/professor"
+        open={adding}
+        defaultCourseId={m.courseId}
+        defaultModuleId={String(m.id)}
+        onClose={() => setAdding(false)}
+        onSaved={state.reload}
+      />
     </Card>
   );
 }
@@ -287,7 +430,23 @@ function Cohorts({ module: m }) {
 export default function ModulePage() {
   const { moduleId } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const state = useFetch(`/professor/modules/${moduleId}`);
+  const [editing, setEditing] = useState(false);
+  const confirm = useConfirm();
+  const { run } = useApiAction();
+
+  const removeModule = async (m) => {
+    const ok = await confirm({
+      title: `Delete the module “${m.title}”?`,
+      message: 'Its curriculum topics are deleted with it. A module with sessions, videos, material, assignments, worksheets or grades cannot be deleted.',
+      confirmLabel: 'Delete module',
+      danger: true,
+    });
+    if (ok) {
+      await run(() => api.delete(`/professor/modules/${m.id}`), { success: 'Module deleted', onDone: () => navigate('/professor/modules') });
+    }
+  };
 
   return (
     <AsyncContent state={state}>
@@ -299,6 +458,12 @@ export default function ModulePage() {
             subtitle={`Module ${m.number} · ${m.courseTitle} (${m.courseCode}) · ${m.wholeCourse ? 'You teach the whole course' : 'You are its module professor'}`}
             actions={
               <>
+                <Button icon={Award} to={`/professor/modules/${m.id}/results`}>
+                  Grades
+                </Button>
+                <Button variant="secondary" icon={Video} to={`/professor/videos?courseId=${m.courseId}&moduleId=${m.id}&new=1`}>
+                  Upload video
+                </Button>
                 {m.sessionCount > 0 && (
                   <Button variant="secondary" icon={CalendarDays} to={`/professor/timetable?courseId=${m.courseId}`}>
                     Course timetable
@@ -307,8 +472,18 @@ export default function ModulePage() {
                 <Button variant="secondary" icon={ClipboardList} to="/professor/assignments">
                   Assignments
                 </Button>
+                <Button variant="ghost" icon={Pencil} onClick={() => setEditing(true)} aria-label="Edit module" tooltip="Edit module" />
+                {m.createdBy === user?.id && (
+                  <Button variant="ghost-danger" icon={Trash2} onClick={() => removeModule(m)} aria-label="Delete module" tooltip="Delete module" />
+                )}
               </>
             }
+          />
+          <ModuleFormModal
+            open={editing}
+            module={m}
+            onClose={() => setEditing(false)}
+            onSaved={(saved) => state.setData((d) => ({ ...d, ...saved }))}
           />
           {m.description && <p className="module-page__description">{m.description}</p>}
           <div className="stack">
@@ -323,8 +498,14 @@ export default function ModulePage() {
             </div>
             <div className="split">
               <div className="stack">
-                <SessionSchedule module={m} />
-                <Topics module={m} />
+                <SessionSchedule
+                  module={m}
+                  onLinksSaved={(saved) =>
+                    state.setData((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === saved.id ? { ...s, ...saved, mine: s.mine } : s)) }))
+                  }
+                />
+                <Topics module={m} onChanged={state.reload} />
+                <Materials module={m} />
               </div>
               <div className="stack">
                 <Faculty module={m} userId={user?.id} />

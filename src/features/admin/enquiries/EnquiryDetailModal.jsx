@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { FileText, Mail, Phone, RefreshCw, Send } from 'lucide-react';
+import { FileCheck, FileText, Mail, Phone, RefreshCw, Send } from 'lucide-react';
 import { Alert, Button, InfoList, Modal, PageLoader, SelectField, StatusBadge, TextArea, TextField } from '@/components';
 import { useApiAction } from '@/hooks/useApiAction';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
 import { formatDate, formatDateTime } from '@/utils/format';
 import { ENQUIRY_STATUSES } from './enquiryStatuses';
+import { OFFER_TYPES, OFFER_TYPE_KEYS } from './offerLetter';
 import { OfferStatusBadge } from './OfferLetterModal';
 
 export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter }) {
@@ -62,7 +63,13 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
             <Alert tone="info">No notification email was sent: {e.emailError || 'email is not configured'}.</Alert>
           )}
 
-          {onOfferLetter && <OfferLetterCallout offer={e.offerLetter} onOpen={() => onOfferLetter(e.id)} />}
+          {onOfferLetter && (
+            <div className="stack" style={{ gap: 10 }}>
+              {OFFER_TYPE_KEYS.map((type) => (
+                <OfferLetterCallout key={type} type={type} offer={e.offerLetters?.[type]} onOpen={() => onOfferLetter(e.id, type)} />
+              ))}
+            </div>
+          )}
 
           <InfoList
             items={[
@@ -163,23 +170,25 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
   );
 }
 
-/** The enquiry's conditional offer letter: its status and the way into preparing, previewing or sending it. */
-function OfferLetterCallout({ offer, onOpen }) {
+/** One of the enquiry's offer letters: its status and the way into preparing, previewing or sending it. */
+function OfferLetterCallout({ type, offer, onOpen }) {
+  const { title, contents } = OFFER_TYPES[type];
   const status = offer?.status ?? 'pending';
-  let text = 'Prepare a conditional offer letter from this enquiry, preview the PDF and e-mail it to the student.';
+  let text = `${contents}. Prepare it from this enquiry, preview the PDF and e-mail it to the student.`;
   if (offer?.status === 'sent') text = `${offer.referenceNumber} · e-mailed ${formatDateTime(offer.sentAt)} to ${offer.sentTo}`;
   else if (offer) {
     const failed = offer.emailStatus === 'failed' || offer.emailStatus === 'skipped';
     text = `${offer.referenceNumber} · dated ${formatDate(offer.letterDate)} · ${failed ? 'the last e-mail attempt failed' : 'not sent yet'}`;
   }
+  const Icon = type === 'unconditional' ? FileCheck : FileText;
   return (
     <div className="offer-callout">
       <span className="offer-callout__icon" aria-hidden="true">
-        <FileText />
+        <Icon />
       </span>
       <div className="offer-callout__body">
         <div className="offer-callout__title">
-          Conditional offer letter <OfferStatusBadge status={status} />
+          {title} <OfferStatusBadge status={status} />
         </div>
         <div className="offer-callout__text">{text}</div>
       </div>
@@ -188,8 +197,9 @@ function OfferLetterCallout({ offer, onOpen }) {
         variant={status === 'sent' ? 'secondary' : 'primary'}
         icon={status === 'pending' ? FileText : Send}
         onClick={onOpen}
+        aria-label={`${status === 'pending' ? 'Prepare' : status === 'sent' ? 'View' : 'Preview and send'} the ${title.toLowerCase()}`}
       >
-        {status === 'pending' ? 'Prepare offer letter' : status === 'sent' ? 'View offer letter' : 'Preview & send'}
+        {status === 'pending' ? 'Prepare letter' : status === 'sent' ? 'View letter' : 'Preview & send'}
       </Button>
     </div>
   );

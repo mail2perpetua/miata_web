@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { LoginModal } from '@/features/auth/LoginModal';
 import { loadChatLauncher, setWebsiteStyles } from '../theme/themeAssets';
 import { useThemePlugins } from '../theme/useThemePlugins';
-import { CustomCursor } from './CustomCursor';
 import { FloatingContact } from './FloatingContact';
 import { MobileNav } from './MobileNav';
 import { Preloader } from './Preloader';
@@ -42,7 +41,6 @@ export function WebsiteLayout() {
   return (
     <>
       <WebsiteStyles />
-      <CustomCursor />
       <Preloader />
       <div
         className="page-wrapper"

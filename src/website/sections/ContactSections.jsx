@@ -160,12 +160,13 @@ export function ContactInfoSection() {
   );
 }
 
+/** Google Maps embed of the campus address (a search embed, so it follows CONTACT.mapQuery). */
 export function MapSection() {
   return (
     <section className="google-map">
       <iframe
-        title="MIATA campus — Level 3, Queen St, Melbourne"
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3151.795178352432!2d144.95941877569504!3d-37.818266271974345!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6ad642b339bd6f71%3A0xf5cc5c48e07ca88e!2s3%20Queen%20St%2C%20Melbourne%20VIC%203000%2C%20Australia!5e0!3m2!1sen!2sin!4v1791119443532!5m2!1sen!2sin"
+        title={`MIATA campus — ${CONTACT.address}`}
+        src={`https://www.google.com/maps?q=${encodeURIComponent(CONTACT.mapQuery)}&z=17&output=embed`}
         className="google-map__one"
         allowFullScreen
         loading="lazy"

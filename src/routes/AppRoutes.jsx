@@ -8,7 +8,9 @@ import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { WebsiteLayout } from '@/website/layout/WebsiteLayout';
 import AboutPage from '@/website/pages/AboutPage';
+import AccreditationPage from '@/website/pages/AccreditationPage';
 import ApplyPage from '@/website/pages/ApplyPage';
+import CampusPage from '@/website/pages/CampusPage';
 import ContactPage from '@/website/pages/ContactPage';
 import CoursesPage from '@/website/pages/CoursesPage';
 import FeesPage from '@/website/pages/FeesPage';
@@ -66,6 +68,10 @@ const WorksheetsManagerPage = page(() => import('@/features/shared/worksheets/Wo
 const WorksheetDetailPage = page(() => import('@/features/shared/worksheets/WorksheetDetailPage'));
 const WorksheetReviewPage = page(() => import('@/features/shared/worksheets/WorksheetReviewPage'));
 
+// Course material and module grades (admins and professors share these pages; `base` is the portal)
+const MaterialsManagerPage = page(() => import('@/features/shared/materials/MaterialsManagerPage'));
+const ModuleResultsPage = page(() => import('@/features/shared/results/ModuleResultsPage'));
+
 // Agent
 const AgentDashboard = page(() => import('@/features/agent/AgentDashboard'));
 const ReferredStudentsPage = page(() => import('@/features/agent/ReferredStudentsPage'));
@@ -102,6 +108,9 @@ const StudentTimetablePage = page(() => import('@/features/student/TimetablePage
 const StudentFeesPage = page(() => import('@/features/student/FeesPage'));
 const StudentWorksheetsPage = page(() => import('@/features/student/WorksheetsPage'));
 const StudentWorksheetPage = page(() => import('@/features/student/WorksheetPage'));
+const StudentMaterialsPage = page(() => import('@/features/student/MaterialsPage'));
+const StudentResultsPage = page(() => import('@/features/student/ResultsPage'));
+const StudentDocumentsPage = page(() => import('@/features/student/DocumentsPage'));
 
 export function AppRoutes() {
   const { pathname } = useLocation();
@@ -118,6 +127,8 @@ export function AppRoutes() {
             <Route path="fees-and-scholarships" element={<FeesPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="apply" element={<ApplyPage />} />
+            <Route path="accreditation" element={<AccreditationPage />} />
+            <Route path="campus" element={<CampusPage />} />
             <Route element={<GuestOnly />}>
               {/* Login is a dialog on the current page; these addresses open it over the home page. */}
               <Route path="login" element={<LoginRoute />} />
@@ -155,6 +166,8 @@ export function AppRoutes() {
                 <Route path="worksheets/:worksheetId" element={<WorksheetDetailPage base="/admin" />} />
                 <Route path="worksheets/submissions/:submissionId" element={<WorksheetReviewPage base="/admin" />} />
                 <Route path="meetings" element={<AdminMeetingsPage />} />
+                <Route path="materials" element={<MaterialsManagerPage base="/admin" />} />
+                <Route path="modules/:moduleId/results" element={<ModuleResultsPage base="/admin" />} />
                 <Route path="payments" element={<PaymentsPage />} />
                 <Route path="payments/:paymentId" element={<PaymentsPage />} />
                 <Route path="enquiries" element={<EnquiriesPage />} />
@@ -181,6 +194,9 @@ export function AppRoutes() {
                 <Route index element={<ProfessorDashboard />} />
                 <Route path="modules" element={<ProfessorModulesPage />} />
                 <Route path="modules/:moduleId" element={<ProfessorModulePage />} />
+                <Route path="modules/:moduleId/results" element={<ModuleResultsPage base="/professor" />} />
+                <Route path="materials" element={<MaterialsManagerPage base="/professor" />} />
+                <Route path="videos" element={<AdminVideosPage base="/professor" />} />
                 <Route path="students" element={<ProfessorStudentsPage />} />
                 <Route path="assignments" element={<ProfessorAssignmentsPage />} />
                 <Route path="assignments/:assignmentId" element={<ProfessorAssignmentPage />} />
@@ -210,6 +226,9 @@ export function AppRoutes() {
                 <Route path="submissions" element={<SubmissionsPage />} />
                 <Route path="worksheets" element={<StudentWorksheetsPage />} />
                 <Route path="worksheets/:worksheetId" element={<StudentWorksheetPage />} />
+                <Route path="materials" element={<StudentMaterialsPage />} />
+                <Route path="results" element={<StudentResultsPage />} />
+                <Route path="documents" element={<StudentDocumentsPage />} />
                 <Route path="progress" element={<ProgressPage />} />
                 <Route path="completion" element={<CompletionPage />} />
                 <Route path="meetings" element={<StudentMeetingsPage />} />

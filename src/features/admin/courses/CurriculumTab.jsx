@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
 import {
+  Award,
   BookOpen,
   CalendarClock,
+  CirclePlay,
+  Link2,
+  Video,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -13,7 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button, Card, EmptyState, StatusBadge, Tooltip, useConfirm } from '@/components';
-import { moduleStatusDetail } from '@/features/shared/moduleStatus';
+import { MODULE_STATUSES, moduleStatusDetail, moduleStatusLabel } from '@/features/shared/moduleStatus';
+import { SessionLinksModal } from '@/features/shared/SessionLinksModal';
 import { useApiAction } from '@/hooks/useApiAction';
 import { api } from '@/services/api';
 import { AvailabilityChips, AvailabilityModal } from '../shared/BatchAvailability';
@@ -53,6 +58,14 @@ export function CurriculumTab({ course, professors, onChange }) {
   const [expanded, setExpanded] = useState(() => new Set(course.modules.slice(0, 1).map((m) => m.id)));
   const [dialog, setDialog] = useState(null); // { kind: 'module'|'lesson', item?, moduleId? }
   const [availability, setAvailability] = useState(null); // module whose batches are being edited
+  const [linksFor, setLinksFor] = useState(null); // weekly session whose class links are being edited
+  // Admins set a module's teaching status as its professors do.
+  const setTeachingStatus = (m, status) =>
+    run(() => api.put(`/admin/modules/${m.id}/status`, { status }), {
+      key: `status-${m.id}`,
+      success: `“${m.title}” marked ${moduleStatusLabel(status)}`,
+      onDone: onChange,
+    });
   // The course's lecturers linked to professor accounts (one entry per account) — the only module professors it takes.
   const hasLecturers = (course.lecturers ?? []).length > 0;
   const lecturerAccounts = [
@@ -240,6 +253,28 @@ export function CurriculumTab({ course, professors, onChange }) {
                       onMove={(delta) => reorderModules(moveItemBy(course.modules, m.id, delta))}
                       {...dragHandlers('module', m.id)}
                     />
+                    <select
+                      className="select select--inline"
+                      value={m.teachingStatus ?? 'not_started'}
+                      disabled={busy === `status-${m.id}`}
+                      onChange={(e) => setTeachingStatus(m, e.target.value)}
+                      aria-label={`Teaching status of ${m.title}`}
+                      title="Teaching status"
+                    >
+                      {MODULE_STATUSES.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Award}
+                      to={`/admin/modules/${m.id}/results`}
+                      aria-label="Grades"
+                      tooltip="Students’ grades in this module"
+                    />
                     <Button
                       variant="ghost"
                       size="sm"
@@ -349,6 +384,22 @@ export function CurriculumTab({ course, professors, onChange }) {
                               {weekLabel(l.weekNumber)}
                               {course.startDate && ` · ${weekDates(weekBounds(course.startDate, l.weekNumber))}`}
                               {l.lecturerName && ` · ${l.lecturerName}`}
+                              {l.meetingUrl && (
+                                <>
+                                  {' · '}
+                                  <a href={l.meetingUrl} target="_blank" rel="noopener noreferrer">
+                                    <Video size={13} style={{ verticalAlign: -2 }} aria-hidden="true" /> Online class
+                                  </a>
+                                </>
+                              )}
+                              {l.recordingUrl && (
+                                <>
+                                  {' · '}
+                                  <a href={l.recordingUrl} target="_blank" rel="noopener noreferrer">
+                                    <CirclePlay size={13} style={{ verticalAlign: -2 }} aria-hidden="true" /> Recording
+                                  </a>
+                                </>
+                              )}
                             </div>
                           )}
                           {l.content && (
@@ -363,6 +414,16 @@ export function CurriculumTab({ course, professors, onChange }) {
                             onMove={(delta) => reorderLessons(m, moveItemBy(m.lessons, l.id, delta))}
                             {...dragHandlers('lesson', l.id, m.id)}
                           />
+                          {l.weekNumber && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={Link2}
+                              onClick={() => setLinksFor(l)}
+                              aria-label="Class links"
+                              tooltip="The session’s online class link and recording"
+                            />
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -414,6 +475,7 @@ export function CurriculumTab({ course, professors, onChange }) {
         onClose={() => setDialog(null)}
         onSaved={onChange}
       />
+      {linksFor && <SessionLinksModal base="/admin" session={linksFor} onClose={() => setLinksFor(null)} onSaved={onChange} />}
       {availability && (
         <AvailabilityModal
           kind="module"

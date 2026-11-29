@@ -1,5 +1,8 @@
 // Contact details and navigation shared by the header, mobile menu, footer and contact page.
 
+/** The Chennai office (IEC, MIATA's official representative for Asia): the footer's main address and the IEC entry. */
+const CHENNAI_ADDRESS = '1A, Jai Durga Apartments, 1st Avenue, Ashok Nagar, Chennai – 600083, Tamil Nadu, India';
+
 export const CONTACT = {
   phone: '+61468474480',
   phoneSpaced: '+61 468 474 480',
@@ -8,12 +11,38 @@ export const CONTACT = {
   officeTel: '+61396298835', // office number for tel: links (international format)
   email: 'info@miataedu.org',
   admissionsEmail: 'admissions@miataedu.org',
-  address: 'Level 3, Queen St, Melbourne Victoria 3000',
+  address: 'Level 3, 51 Queen St, Melbourne VIC 3000', // Contact and Campus pages
+  mapQuery: 'Level 3, 51 Queen St, Melbourne VIC 3000, Australia',
+  footerAddress: CHENNAI_ADDRESS, // the footer's "Get in Touch" address
   // Floating WhatsApp / call buttons
   whatsapp: '61468474480', // wa.me needs digits only, no "+"
   whatsappMessage: 'Hello, I would like to know more details.',
   callback: '+61468474480',
 };
+
+/**
+ * MIATA's representatives, listed under "Get in Touch" at the end of every page (footer).
+ * `phones`: each number as { tel: international digits for the tel: link, display: how it is shown }.
+ */
+export const REPRESENTATIVES = [
+  {
+    role: 'Official Representative for Asia',
+    name: 'IEC – International Educational Council',
+    department: 'Marketing Management',
+    address: CHENNAI_ADDRESS,
+    email: 'asia@miataedu.org',
+    phones: [
+      { tel: '+919025562458', display: '+91 90255 62458' },
+      { tel: '+919384059550', display: '+91 93840 59550' },
+    ],
+  },
+  {
+    role: 'International Representative',
+    name: 'Prestien Global Australia',
+    address: 'Queen Street, Melbourne VIC 3000, Australia',
+    phones: [{ tel: '+61400024179', display: '+61 400 024 179' }],
+  },
+];
 
 /**
  * Header and mobile menu (the footer's Quick Links use the headings only). `children` is the heading's submenu.
@@ -29,6 +58,7 @@ export const MAIN_MENU = [
       { label: 'Our Training Approach', to: '/#approach' },
       { label: 'Our Vision', to: '/#vision' },
       { label: 'Why Choose MIATA', to: '/about' },
+      { label: 'Campus Photos & Tours', to: '/campus' },
     ],
   },
   {
@@ -39,6 +69,7 @@ export const MAIN_MENU = [
       { label: 'Training Partners & Hospitals', to: '/#partners' },
       { label: 'Trainers & Faculty', to: '/#faculty' },
       { label: 'Standards & Guidelines', to: '/#standards' },
+      { label: 'Accreditation & Professional Bodies', to: '/accreditation' },
     ],
   },
   {
@@ -75,6 +106,7 @@ export const FOOTER_LINKS = [
       { label: 'Trainers & Faculty', to: '/#faculty' },
       { label: 'Our Vision', to: '/#vision' },
       { label: 'Why Choose MIATA', to: '/about' },
+      { label: 'Campus & Tours', to: '/campus' },
     ],
   },
   {
@@ -84,6 +116,7 @@ export const FOOTER_LINKS = [
       { label: 'Locations', to: '/#network' },
       { label: 'Partners & Hospitals', to: '/#partners' },
       { label: 'Standards & Guidelines', to: '/#standards' },
+      { label: 'Accreditation', to: '/accreditation' },
       { label: 'Certification & Pathways', to: '/#certification' },
     ],
   },
@@ -109,7 +142,9 @@ export const SOCIAL_LINKS = [
   { href: 'https://www.youtube.com/', icon: 'fab fa-youtube', label: 'YouTube' },
 ];
 
+/** MIATA's brochure (the "Download Brochure" buttons): saved as BROCHURE_FILE_NAME rather than opened in place of the site. */
 export const BROCHURE_URL = '/assets/images/miatabrochure.pdf';
+export const BROCHURE_FILE_NAME = 'MIATA-Brochure.pdf';
 
 /**
  * Title-banner photos of the inner pages, each matching the page it heads (MIATA's own images). `position` is the
@@ -120,6 +155,8 @@ export const PAGE_BANNERS = {
   courses: { image: '/assets/images/resources/banner-2-15.jpg', position: '50% 30%' }, // ultrasound scanning
   fees: { image: '/assets/images/course/banner-2-11.jpg', position: '50% 0%' }, // successful MIATA students
   contact: { image: '/assets/images/blog/world-map.jpg', position: '50% 45%' }, // international training locations
+  accreditation: { image: '/assets/images/course/banner-2-12.jpg', position: '50% 35%' }, // medical imaging education
+  campus: { image: '/assets/images/blog/world-map.jpg', position: '50% 45%' }, // until MIATA's own campus photo is added
   portal: { image: '/assets/images/resources/banner1.jpg', position: '50% 55%' }, // sign-in: MIATA's clinical training
   notFound: { image: '/assets/images/resources/banner-2-15.jpg', position: '50% 30%' },
 };

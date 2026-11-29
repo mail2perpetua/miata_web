@@ -1,11 +1,27 @@
 import { useState } from 'react';
-import { MonitorPlay } from 'lucide-react';
-import { Card, DataTable, EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Tabs } from '@/components';
+import { CalendarX, MonitorPlay, Pencil, Plus } from 'lucide-react';
+import {
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  FilterSelect,
+  FormModal,
+  PageHeader,
+  Pagination,
+  SearchInput,
+  Tabs,
+  useToast,
+} from '@/components';
+import { useApiAction } from '@/hooks/useApiAction';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFetch } from '@/hooks/useFetch';
-import { useListQuery } from '@/hooks/useListQuery';
-import { audienceLabel, meetingDate, meetingTime, PLATFORM_LABEL } from '@/features/shared/meetings';
+import { useCreateDialog, useListQuery } from '@/hooks/useListQuery';
+import { api } from '@/services/api';
+import { audienceLabel, meetingDate, meetingState, meetingTime, PLATFORM_LABEL } from '@/features/shared/meetings';
 import { EmailSummary, JoinMeetingButton, MeetingDetailsModal, MeetingStateBadge } from '@/features/shared/MeetingWidgets';
+import { MeetingFormModal } from '@/features/professor/MeetingFormModal';
 
 const TABS = [
   { value: 'upcoming', label: 'Upcoming' },
@@ -13,20 +29,35 @@ const TABS = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
-/** Every online class across batches, with who was invited and whether their e-mails arrived (read-only: professors schedule them). */
+/**
+ * Every online class across batches, with who was invited and whether their e-mails arrived. Admins schedule, change and
+ * cancel classes for any batch, like professors (an admin is the organiser of the classes they schedule).
+ */
 export default function MeetingsPage() {
   useDocumentTitle('Online Classes');
+  const toast = useToast();
   const { query, apiQuery, update, setPage } = useListQuery({ when: 'upcoming', sort: 'starts_at', order: 'asc' });
   const state = useFetch('/admin/meetings', apiQuery);
   const batches = useFetch('/admin/lookups/batches');
   const professors = useFetch('/admin/lookups/professors', { limit: 200 });
   const [viewing, setViewing] = useState(null);
+  const [creating, setCreating] = useCreateDialog();
+  const [editing, setEditing] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
+  const { run, busy } = useApiAction();
+  // The list has no participant ids; the form needs them for "selected students".
+  const edit = (m) => run(() => api.get(`/admin/meetings/${m.id}`), { key: `edit-${m.id}`, onDone: (res) => setEditing(res.data) });
 
   return (
     <>
       <PageHeader
         title="Online Classes"
-        subtitle="Google Meet, Zoom and Microsoft Teams classes scheduled by professors for their batches, and the e-mails sent about them."
+        subtitle="Google Meet, Zoom and Microsoft Teams classes for every batch, and the e-mails sent about them. Schedule a class for any batch."
+        actions={
+          <Button icon={Plus} onClick={() => setCreating(true)}>
+            Schedule Class
+          </Button>
+        }
       />
       <Tabs
         label="Online classes"
@@ -101,18 +132,69 @@ export default function MeetingsPage() {
               { key: 'emails', header: 'E-mails', render: (m) => <EmailSummary emails={m.emails} invited={m.recipientCount} /> },
               { key: 'status', header: 'Status', render: (m) => <MeetingStateBadge meeting={m} /> },
               {
-                key: 'join',
-                header: <span className="sr-only">Join</span>,
+                key: 'actions',
+                header: <span className="sr-only">Actions</span>,
                 align: 'right',
-                render: (m) => <JoinMeetingButton meeting={m} />,
+                render: (m) => (
+                  <span className="row" style={{ gap: 4, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                    <JoinMeetingButton meeting={m} />
+                    {['upcoming', 'live'].includes(meetingState(m)) && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Pencil}
+                          loading={busy === `edit-${m.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            edit(m);
+                          }}
+                          aria-label={`Edit ${m.title}`}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={CalendarX}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCancelling(m);
+                          }}
+                          aria-label={`Cancel ${m.title}`}
+                        />
+                      </>
+                    )}
+                  </span>
+                ),
               },
             ]}
-            empty={<EmptyState icon={MonitorPlay} title="No online classes" message="Professors schedule classes from their dashboard." />}
+            empty={
+              <EmptyState icon={MonitorPlay} title="No online classes" message="Schedule a class for a batch, or wait for its professors to." />
+            }
           />
         )}
         <Pagination meta={state.meta} onPage={setPage} noun="classes" />
       </Card>
-      {viewing && <MeetingDetailsModal path={`/admin/meetings/${viewing}`} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <MeetingDetailsModal path={`/admin/meetings/${viewing}`} onClose={() => setViewing(null)} onChange={state.reload} canResend />
+      )}
+      <MeetingFormModal base="/admin" open={creating} onClose={() => setCreating(false)} onSaved={state.reload} />
+      <MeetingFormModal base="/admin" open={Boolean(editing)} meeting={editing} onClose={() => setEditing(null)} onSaved={state.reload} />
+      <FormModal
+        open={Boolean(cancelling)}
+        title={`Cancel "${cancelling?.title}"?`}
+        size="md"
+        submitLabel="Cancel class and notify"
+        fields={[{ name: 'reason', label: 'Reason (optional, included in the e-mail)', type: 'textarea', span: true, rows: 3 }]}
+        initialValues={{ reason: '' }}
+        intro={<p className="muted">Every invited student is e-mailed that the class is cancelled. This cannot be undone.</p>}
+        onSubmit={async (values) => {
+          const res = await api.post(`/admin/meetings/${cancelling.id}/cancel`, { reason: values.reason || null });
+          const n = res.data.notified?.cancelled ?? 0;
+          toast.success(n ? `Class cancelled. ${n} student${n === 1 ? ' is' : 's are'} being notified.` : 'Class cancelled.');
+        }}
+        onSuccess={state.reload}
+        onClose={() => setCancelling(null)}
+      />
     </>
   );
 }

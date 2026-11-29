@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { courseEndDate, feeSummary, letterAmount, sourceList, toFormValues, toPayload, validateOffer } from './offerLetter';
+import { courseEndDate, feeSummary, letterAmount, lettersPhrase, sourceList, toFormValues, toPayload, validateOffer } from './offerLetter';
 
 const draft = {
   studentName: 'Priya Sharma',
@@ -54,6 +54,24 @@ describe('offer letter helpers', () => {
     });
     expect(Object.keys(errors).filter((k) => errors[k])).toEqual(['studentName', 'endDate', 'depositAmount', 'fullPaymentDiscount']);
     expect(Object.values(validateOffer(toFormValues(draft))).filter(Boolean)).toEqual([]);
+  });
+
+  it('sends and checks no payment terms for the unconditional letter', () => {
+    const values = { ...toFormValues({ ...draft, depositAmount: null, fullPaymentDiscount: null }) };
+    const payload = toPayload(values, 'unconditional');
+    expect(payload).not.toHaveProperty('depositAmount');
+    expect(payload).not.toHaveProperty('fullPaymentDiscount');
+    expect(payload.tuitionFee).toBe(36000);
+    expect(Object.values(validateOffer(values, 'unconditional')).filter(Boolean)).toEqual([]);
+    expect(validateOffer(values).depositAmount).toBe('Enter the initial deposit');
+    expect(validateOffer({ ...values, tuitionFee: '' }, 'unconditional').tuitionFee).toBe('Enter the tuition fee');
+  });
+
+  it('names the letters an enquiry would lose when it is deleted', () => {
+    expect(lettersPhrase({ conditional: 'pending', unconditional: 'pending' })).toBe('');
+    expect(lettersPhrase({ conditional: 'sent', unconditional: 'pending' })).toBe('its conditional offer letter');
+    expect(lettersPhrase({ conditional: 'sent', unconditional: 'generated' })).toBe('its conditional and unconditional offer letters');
+    expect(lettersPhrase(undefined)).toBe('');
   });
 
   it('lists where the draft came from', () => {

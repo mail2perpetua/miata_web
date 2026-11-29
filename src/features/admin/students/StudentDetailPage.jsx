@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   CalendarClock,
+  CalendarDays,
   CalendarX,
+  CircleCheck,
   ClipboardList,
   GraduationCap,
   Handshake,
@@ -35,7 +37,8 @@ import { api } from '@/services/api';
 import { dateRange, formatDate, formatDateTime, timeAgo } from '@/utils/format';
 import { AccountActions } from '../shared/AccountActions';
 import { CourseChecklist } from '../shared/PersonFormModal';
-import { EnrolmentScheduleModal } from './EnrolmentModals';
+import { CompleteCourseModal, EnrolmentDatesModal, EnrolmentScheduleModal } from './EnrolmentModals';
+import { StudentDocumentsCard } from './StudentDocumentsCard';
 import { StudentFeesCard } from './StudentFeesCard';
 
 const REFERRAL_SOURCE = { link: 'Referral link', agent: 'Registered by the agent (Apply Now)', admin: 'Administrator' };
@@ -222,6 +225,8 @@ export default function StudentDetailPage() {
   const state = useFetch(`/admin/students/${userId}`);
   const [enrolling, setEnrolling] = useState(false);
   const [scheduling, setScheduling] = useState(null);
+  const [completing, setCompleting] = useState(null);
+  const [dating, setDating] = useState(null);
   const confirm = useConfirm();
   const { run } = useApiAction();
 
@@ -298,7 +303,7 @@ export default function StudentDetailPage() {
                             {e.courseTitle}
                           </Link>
                           <span className="cell-person__sub" style={{ display: 'block' }}>
-                            {e.batchName ? `With ${e.batchName}` : 'Not taken with a batch'}
+                            {e.batchName ? `With ${e.batchName}` : 'Not taken with a batch'} · Joined {formatDate(e.enrolledOn)}
                           </span>
                         </span>
                       ),
@@ -348,9 +353,37 @@ export default function StudentDetailPage() {
                       align: 'right',
                       render: (e) =>
                         e.status === 'completed' ? (
-                          <span className="muted nowrap">{formatDate(e.completedAt)}</span>
+                          <span className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                            <span className="muted nowrap">{formatDate(e.completedOn)}</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={CalendarDays}
+                              onClick={() => setDating(e)}
+                              tooltip="Edit joining and completion dates"
+                              aria-label={`Edit the joining and completion dates of ${e.courseTitle}`}
+                            />
+                          </span>
                         ) : (
                           <span className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                            {e.status === 'active' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon={CircleCheck}
+                                onClick={() => setCompleting(e)}
+                                tooltip="Mark as completed"
+                                aria-label={`Mark ${e.courseTitle} as completed`}
+                              />
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon={CalendarDays}
+                              onClick={() => setDating(e)}
+                              tooltip="Edit joining date"
+                              aria-label={`Edit the joining date of ${e.courseTitle}`}
+                            />
                             {e.status === 'active' ? (
                               <Button
                                 variant="ghost"
@@ -390,6 +423,13 @@ export default function StudentDetailPage() {
               </Card>
 
               <StudentFeesCard student={s} onChange={state.reload} />
+
+              {/* Remounted when an enrolment's status or dates change, so its certificate conditions stay current. */}
+              <StudentDocumentsCard
+                key={s.enrolments.map((e) => `${e.enrolmentId}:${e.status}:${e.enrolledOn}:${e.completedOn}`).join()}
+                student={s}
+                onChange={state.reload}
+              />
 
               <Card title="Assignments" icon={ClipboardList} flush>
                 <DataTable
@@ -495,6 +535,15 @@ export default function StudentDetailPage() {
           </div>
           {enrolling && <EnrolInCoursesModal student={s} onClose={() => setEnrolling(false)} onDone={state.reload} />}
           {scheduling && <EnrolmentScheduleModal enrolment={scheduling} onClose={() => setScheduling(null)} onSaved={state.reload} />}
+          {completing && (
+            <CompleteCourseModal
+              enrolment={completing}
+              studentName={s.fullName}
+              onClose={() => setCompleting(null)}
+              onSaved={state.reload}
+            />
+          )}
+          {dating && <EnrolmentDatesModal enrolment={dating} onClose={() => setDating(null)} onSaved={state.reload} />}
         </>
       )}
     </AsyncContent>

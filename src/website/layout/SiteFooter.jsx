@@ -2,14 +2,14 @@ import { ArrowUp, Building2, GraduationCap, Info, Mail, MapPin, MessageCircle, P
 import { Link, useLocation } from 'react-router-dom';
 import { LoginLink } from '@/features/auth/LoginModal';
 import { ACADEMY_NAME, ACADEMY_SLOGAN, HERO, NETWORK_COUNTRIES } from '../content/academy';
-import { BROCHURE_URL, CONTACT, FOOTER_LINKS, SOCIAL_LINKS } from '../content/site';
+import { BROCHURE_FILE_NAME, BROCHURE_URL, CONTACT, FOOTER_LINKS, REPRESENTATIVES, SOCIAL_LINKS } from '../content/site';
 import { ThemeButton } from '../sections/SectionTitle';
 import '../theme/footer.css';
 
 const WHATSAPP_URL = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(CONTACT.whatsappMessage)}`;
 
 const CONTACT_ITEMS = [
-  { icon: MapPin, label: 'Address', value: CONTACT.address },
+  { icon: MapPin, label: 'Address', value: CONTACT.footerAddress },
   { icon: Phone, label: 'Mobile', value: CONTACT.phoneSpaced, href: `tel:${CONTACT.phone}` },
   { icon: Building2, label: 'Office', value: CONTACT.officePhoneSpaced, href: `tel:${CONTACT.officeTel}` },
   { icon: Mail, label: 'General enquiries', value: CONTACT.email, href: `mailto:${CONTACT.email}` },
@@ -32,7 +32,7 @@ function FooterCta() {
         <ThemeButton as={Link} to="/apply" secondary>
           Apply Now
         </ThemeButton>
-        <ThemeButton href={BROCHURE_URL} className="eduact-btn--light">
+        <ThemeButton href={BROCHURE_URL} download={BROCHURE_FILE_NAME} className="eduact-btn--light">
           Download Brochure
         </ThemeButton>
       </div>
@@ -123,6 +123,31 @@ export function SiteFooter() {
               <MessageCircle size={17} strokeWidth={2} aria-hidden="true" />
               Chat on WhatsApp
             </a>
+            <ul className="site-footer__reps" aria-label="Our representatives">
+              {REPRESENTATIVES.map((rep) => (
+                <li key={rep.name} className="site-footer__rep">
+                  <span className="site-footer__contact-label">{rep.role}</span>
+                  <strong className="site-footer__rep-name">{rep.name}</strong>
+                  {rep.department && <span className="site-footer__rep-line">{rep.department}</span>}
+                  <span className="site-footer__rep-line">
+                    <MapPin size={13} strokeWidth={2.2} aria-hidden="true" />
+                    {rep.address}
+                  </span>
+                  {rep.email && (
+                    <a className="site-footer__rep-line" href={`mailto:${rep.email}`}>
+                      <Mail size={13} strokeWidth={2.2} aria-hidden="true" />
+                      {rep.email}
+                    </a>
+                  )}
+                  {rep.phones.map((phone) => (
+                    <a key={phone.tel} className="site-footer__rep-line" href={`tel:${phone.tel}`}>
+                      <Phone size={13} strokeWidth={2.2} aria-hidden="true" />
+                      {phone.display}
+                    </a>
+                  ))}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 

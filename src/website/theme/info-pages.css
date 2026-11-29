@@ -1,0 +1,425 @@
+/*
+ * Accreditation and Campus Photos & Tours pages. Built on home.css (its --home-* colours and home-section blocks);
+ * everything here is prefixed `accr-` or `campus-`.
+ */
+
+/* ─── Accreditation: professional body marks (official logo, or the acronym until a logo is added) ─── */
+
+.accr-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  height: 60px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--home-navy), var(--home-blue));
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.accr-mark--lg {
+  min-width: 120px;
+  height: 84px;
+  font-size: 24px;
+  border-radius: 18px;
+}
+
+.accr-mark--logo {
+  border: 1px solid var(--home-line);
+  background: #fff;
+}
+
+.accr-mark--logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 80%;
+  object-fit: contain;
+}
+
+.accr-logos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accr-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 28px 20px;
+  border: 1px solid var(--home-line);
+  border-radius: 22px;
+  background-color: #fff;
+  box-shadow: var(--home-shadow-sm);
+  text-align: center;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.accr-logo:hover,
+.accr-logo:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: var(--home-shadow);
+}
+
+.accr-logos li:nth-child(even) .accr-mark:not(.accr-mark--logo) {
+  background: linear-gradient(135deg, #ff8a2a, #d95c00);
+}
+
+.accr-logo__name {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+  color: var(--home-ink);
+}
+
+.accr-logo__scope {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--home-orange);
+}
+
+.accr-org__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--home-blue);
+}
+
+.accr-org__link:hover,
+.accr-org__link:focus-visible {
+  color: var(--home-orange);
+}
+
+.accr-notice {
+  margin-top: 28px;
+}
+
+.accr-notice a {
+  font-weight: 700;
+  color: var(--home-blue);
+  text-decoration: underline;
+}
+
+.accr-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+@media (max-width: 991px) {
+  .accr-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .accr-logos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* ─── Campus: visit and book a tour ─── */
+
+.campus-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.campus-intro .section-title {
+  margin-bottom: 22px;
+}
+
+.campus-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 30px;
+  border: 1px solid var(--home-line);
+  border-radius: 22px;
+  background-color: #fff;
+  box-shadow: var(--home-shadow);
+}
+
+.campus-tour__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--home-ink);
+}
+
+.campus-tour__title svg {
+  color: var(--home-orange);
+}
+
+.campus-tour__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: var(--home-body);
+}
+
+.campus-tour__line svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--home-blue);
+}
+
+a.campus-tour__line:hover,
+a.campus-tour__line:focus-visible {
+  color: var(--home-blue);
+}
+
+.campus-tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.campus-tour__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid rgba(37, 211, 102, 0.6);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #128c4a;
+}
+
+.campus-tour__whatsapp:hover,
+.campus-tour__whatsapp:focus-visible {
+  background-color: #25d366;
+  border-color: #25d366;
+  color: #fff;
+}
+
+/* ─── Campus: gallery and lightbox ─── */
+
+.campus-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campus-gallery__item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: var(--home-navy);
+  aspect-ratio: 4 / 3;
+  cursor: zoom-in;
+}
+
+.campus-gallery__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.campus-gallery__item:hover img,
+.campus-gallery__item:focus-visible img {
+  transform: scale(1.05);
+}
+
+.campus-gallery__caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 18px 14px;
+  background: linear-gradient(transparent, rgba(11, 35, 71, 0.85));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.campus-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 36px 28px;
+  border: 1px dashed var(--home-line);
+  border-radius: 20px;
+  background-color: #fff;
+  text-align: center;
+  color: var(--home-muted);
+}
+
+.campus-empty svg {
+  color: var(--home-blue);
+}
+
+.campus-empty p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 500;
+}
+
+.campus-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background-color: rgba(8, 20, 40, 0.92);
+}
+
+.campus-lightbox__figure {
+  max-width: min(1100px, 100%);
+  margin: 0;
+  text-align: center;
+}
+
+.campus-lightbox__figure img {
+  max-width: 100%;
+  max-height: 80vh;
+  border-radius: 14px;
+}
+
+.campus-lightbox__figure figcaption {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.campus-lightbox__count {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.campus-lightbox__close,
+.campus-lightbox__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.campus-lightbox__close:hover,
+.campus-lightbox__nav:hover,
+.campus-lightbox__close:focus-visible,
+.campus-lightbox__nav:focus-visible {
+  background-color: var(--home-orange);
+}
+
+.campus-lightbox__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.campus-lightbox__nav {
+  flex: none;
+}
+
+.campus-video {
+  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: var(--home-shadow);
+  aspect-ratio: 16 / 9;
+}
+
+.campus-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 991px) {
+  .campus-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .campus-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .campus-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campus-tour {
+    padding: 22px 20px;
+  }
+
+  .campus-lightbox {
+    padding: 70px 8px 24px;
+  }
+
+  .campus-lightbox__nav {
+    position: absolute;
+    bottom: 18px;
+  }
+
+  .campus-lightbox__nav--prev {
+    left: calc(50% - 60px);
+  }
+
+  .campus-lightbox__nav--next {
+    right: calc(50% - 60px);
+  }
+}

@@ -1,4 +1,4 @@
-import { CalendarClock, ExternalLink, MonitorPlay, School } from 'lucide-react';
+import { CalendarClock, CirclePlay, ExternalLink, MonitorPlay, School } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Alert, Avatar, Button, Card, DataTable, EmptyState, InfoList, Modal, PersonCell, StatusBadge, ViewAll } from '@/components';
 import { PLATFORM_LABEL } from '@/features/shared/meetings';
@@ -37,7 +37,27 @@ export function ClassModeChip({ cls }) {
 }
 
 /** The online class's Join link while it is upcoming or live. */
-export const JoinClassButton = ({ cls }) => <JoinMeetingButton meeting={{ ...cls, title: cls.topic }} />;
+/**
+ * Join link of a class: an online class while it is upcoming or live; a weekly session with a class link until it is
+ * over (a session may have no time, so its state comes from its date or week).
+ */
+export function JoinClassButton({ cls }) {
+  if (cls.kind === 'online') return <JoinMeetingButton meeting={{ ...cls, title: cls.topic }} />;
+  const state = classState(cls);
+  if (!cls.meetingUrl || !['upcoming', 'live'].includes(state)) return null;
+  return (
+    <a
+      className={`btn btn--${state === 'live' ? 'primary' : 'secondary'} btn--sm`}
+      href={cls.meetingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      aria-label={`Join ${cls.topic}${cls.platform ? ` on ${PLATFORM_LABEL[cls.platform]}` : ''} (opens in a new tab)`}
+    >
+      <ExternalLink aria-hidden="true" /> Join class
+    </a>
+  );
+}
 
 /** Course and module of a class; an online class belongs to its batch, not to a module. */
 function ClassPlace({ cls }) {
@@ -159,7 +179,7 @@ export function ClassDetailsModal({ cls, onClose }) {
             ['Status', CLASS_STATE[state][0]],
             [
               'Meeting link',
-              online &&
+              (online || cls.meetingUrl) &&
                 (cls.meetingUrl ? (
                   <a key="link" href={cls.meetingUrl} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>
                     {cls.meetingUrl} <ExternalLink size={13} aria-hidden="true" style={{ verticalAlign: -2 }} />
@@ -167,6 +187,14 @@ export function ClassDetailsModal({ cls, onClose }) {
                 ) : (
                   'Withdrawn: the class was cancelled'
                 )),
+            ],
+            [
+              'Recording',
+              cls.recordingUrl && (
+                <a key="recording" href={cls.recordingUrl} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>
+                  <CirclePlay size={13} aria-hidden="true" style={{ verticalAlign: -2 }} /> Watch the recording
+                </a>
+              ),
             ],
             ['Batch', cls.batchName],
             ['Notes', cls.details && <span style={{ whiteSpace: 'pre-wrap' }}>{cls.details}</span>],

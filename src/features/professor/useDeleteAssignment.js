@@ -3,7 +3,7 @@ import { useApiAction } from '@/hooks/useApiAction';
 import { api } from '@/services/api';
 
 /** Ask, then delete. Only assignments without submissions can be deleted; the API explains otherwise. */
-export function useDeleteAssignment() {
+export function useDeleteAssignment(base = '/professor') {
   const confirm = useConfirm();
   const { run } = useApiAction();
   return async (assignment, onDone) => {
@@ -15,7 +15,7 @@ export function useDeleteAssignment() {
         danger: true,
       })
     ) {
-      await run(() => api.delete(`/professor/assignments/${assignment.id}`), { success: 'Assignment deleted', onDone });
+      await run(() => api.delete(`${base}/assignments/${assignment.id}`), { success: 'Assignment deleted', onDone });
     }
   };
 }

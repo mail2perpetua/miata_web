@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, Mail, Plus } from 'lucide-react';
+import { FileCheck, FileText, Mail, Plus } from 'lucide-react';
 import {
   Button,
   Card,
@@ -23,17 +23,50 @@ import { api } from '@/services/api';
 import { formatDate } from '@/utils/format';
 import { EnquiryDetailModal } from './EnquiryDetailModal';
 import { ENQUIRY_STATUSES } from './enquiryStatuses';
-import { OFFER_STATUS_OPTIONS } from './offerLetter';
+import { OFFER_STATUS_OPTIONS, OFFER_TYPES, OFFER_TYPE_KEYS, OFFER_TYPE_OPTIONS, lettersPhrase } from './offerLetter';
 import { OfferLetterModal, OfferStatusBadge } from './OfferLetterModal';
+import { AnchoredMenu } from '../shared/AnchoredMenu';
 import { actionsColumn } from '../shared/columns';
 import { RowActions } from '../shared/RowActions';
 import { useDeleteAction } from '../shared/useDeleteAction';
 
-const OFFER_ACTION = {
-  pending: 'Prepare conditional offer letter',
-  generated: 'Preview and send offer letter',
-  sent: 'View offer letter',
-};
+const OFFER_ICON = { conditional: FileText, unconditional: FileCheck };
+
+/** The status of each letter the enquiry has ("Pending" while it has none) and the menu to open either letter. */
+function OfferLetterCell({ enquiry: e, onOpen }) {
+  const statuses = e.offerStatuses ?? {};
+  const letters = OFFER_TYPE_KEYS.filter((t) => statuses[t] && statuses[t] !== 'pending');
+  return (
+    <span className="offer-cell">
+      <span className="offer-cell__letters">
+        {letters.length ? (
+          letters.map((t) => (
+            <span key={t} className="offer-cell__letter">
+              <span className="offer-cell__type">{OFFER_TYPES[t].short}</span>
+              <OfferStatusBadge status={statuses[t]} />
+            </span>
+          ))
+        ) : (
+          <OfferStatusBadge status="pending" />
+        )}
+      </span>
+      <AnchoredMenu
+        icon={FileText}
+        label={`Offer letters for ${e.name}`}
+        tooltip="Offer letter: conditional or unconditional"
+        menuClassName="offer-menu"
+        items={OFFER_TYPE_KEYS.map((t) => ({
+          key: t,
+          label: OFFER_TYPES[t].title,
+          hint: OFFER_TYPES[t].contents,
+          icon: OFFER_ICON[t],
+          badge: <OfferStatusBadge status={statuses[t] ?? 'pending'} />,
+          onSelect: () => onOpen(t),
+        }))}
+      />
+    </span>
+  );
+}
 
 const MANUAL_FIELDS = [
   { name: 'name', label: 'Name', required: true },
@@ -51,7 +84,7 @@ export default function EnquiriesPage() {
   const counts = useFetch('/admin/enquiries/counts');
   const [creating, setCreating] = useCreateDialog();
   const [openId, setOpenId] = useState(null);
-  // The offer letter dialog; fromDetail reopens the enquiry when it closes.
+  // The offer letter dialog ({ id, type }); fromDetail reopens the enquiry when it closes.
   const [offerFor, setOfferFor] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const { remove, deleting } = useDeleteAction();
@@ -59,7 +92,9 @@ export default function EnquiriesPage() {
     remove({
       path: `/admin/enquiries/${e.id}`,
       title: `Delete the enquiry from ${e.name}?`,
-      message: `The enquiry, its follow-up notes${e.offerStatus !== 'pending' ? ' and its conditional offer letter' : ''} are deleted permanently.`,
+      message: lettersPhrase(e.offerStatuses)
+        ? `The enquiry, its follow-up notes and ${lettersPhrase(e.offerStatuses)} are deleted permanently.`
+        : 'The enquiry and its follow-up notes are deleted permanently.',
       success: 'Enquiry deleted',
       onDone: refresh,
     });
@@ -111,6 +146,13 @@ export default function EnquiriesPage() {
             value={query.offerStatus}
             onChange={(offerStatus) => update({ offerStatus })}
             options={OFFER_STATUS_OPTIONS}
+          />
+          <FilterSelect
+            label="Letter type"
+            allLabel="Any letter type"
+            value={query.offerType}
+            onChange={(offerType) => update({ offerType })}
+            options={OFFER_TYPE_OPTIONS}
           />
           <label className="row" style={{ gap: 6, fontSize: 'var(--fs-sm)' }}>
             From
@@ -192,24 +234,9 @@ export default function EnquiriesPage() {
               },
               { key: 'status', header: 'Status', sortKey: 'status', render: (e) => <StatusBadge status={e.status} /> },
               {
-                key: 'offerStatus',
+                key: 'offerStatuses',
                 header: 'Offer letter',
-                render: (e) => (
-                  <span className="offer-cell">
-                    <OfferStatusBadge status={e.offerStatus} />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={FileText}
-                      tooltip={OFFER_ACTION[e.offerStatus] ?? OFFER_ACTION.pending}
-                      aria-label={`${OFFER_ACTION[e.offerStatus] ?? OFFER_ACTION.pending} for ${e.name}`}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setOfferFor({ id: e.id });
-                      }}
-                    />
-                  </span>
-                ),
+                render: (e) => <OfferLetterCell enquiry={e} onOpen={(type) => setOfferFor({ id: e.id, type })} />,
               },
               actionsColumn((e) => (
                 <RowActions
@@ -234,15 +261,17 @@ export default function EnquiriesPage() {
           enquiryId={openId}
           onClose={() => setOpenId(null)}
           onChange={refresh}
-          onOfferLetter={(id) => {
+          onOfferLetter={(id, type) => {
             setOpenId(null);
-            setOfferFor({ id, fromDetail: true });
+            setOfferFor({ id, type, fromDetail: true });
           }}
         />
       )}
       {offerFor && (
         <OfferLetterModal
+          key={`${offerFor.id}-${offerFor.type}`}
           enquiryId={offerFor.id}
+          type={offerFor.type}
           onChange={refresh}
           onClose={() => {
             setOfferFor(null);

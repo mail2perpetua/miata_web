@@ -7,8 +7,8 @@ import { fromLocalInput, toLocalInput } from '@/utils/format';
 const DOC_ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt,.jpg,.jpeg,.png';
 
 /** Checkboxes of the batch's students enrolled in the course, bound to a list of student ids. */
-function BatchStudentPicker({ courseId, batchId, value, onChange, error }) {
-  const students = useFetch('/professor/students', { courseId, batchId, pageSize: 100, sort: 'full_name', order: 'asc' });
+function BatchStudentPicker({ base, courseId, batchId, value, onChange, error }) {
+  const students = useFetch(`${base}/worksheet-options/students`, { courseId, batchId });
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   if (!students.data) return <Spinner />;
   return (
@@ -27,12 +27,7 @@ function BatchStudentPicker({ courseId, batchId, value, onChange, error }) {
       >
         {students.data.length === 0 && <span className="muted">No students of this batch are enrolled in the course.</span>}
         {students.data.map((s) => (
-          <Checkbox
-            key={s.studentId}
-            checked={value.includes(s.studentId)}
-            onChange={() => toggle(s.studentId)}
-            label={`${s.fullName} (${s.studentCode})`}
-          />
+          <Checkbox key={s.id} checked={value.includes(s.id)} onChange={() => toggle(s.id)} label={`${s.fullName} (${s.studentCode})`} />
         ))}
       </div>
       {error ? (
@@ -47,13 +42,13 @@ function BatchStudentPicker({ courseId, batchId, value, onChange, error }) {
 }
 
 /**
- * Create or edit an assignment (multipart: optional brief attachment). Only the professor's own courses and modules
- * are offered. Work is either course-wide (course and module professors) or for one of the professor's batches —
- * the whole batch or selected students of it.
+ * Create or edit an assignment (multipart: optional brief attachment). `base` is the portal: professors ('/professor')
+ * are offered their own courses, modules and batches; admins ('/admin') every course and batch. Work is either
+ * course-wide or for one batch — the whole batch or selected students of it.
  */
-export function AssignmentFormModal({ open, assignment, defaultCourseId, defaultBatchId, onClose, onSaved }) {
+export function AssignmentFormModal({ base = '/professor', open, assignment, defaultCourseId, defaultBatchId, onClose, onSaved }) {
   const toast = useToast();
-  const courses = useFetch(open ? '/professor/courses' : null);
+  const courses = useFetch(open ? `${base}/worksheet-options/courses` : null);
   const [courseId, setCourseId] = useState(null);
   const [batchId, setBatchId] = useState(null);
   const selectedCourse = courseId ?? String(assignment?.courseId ?? defaultCourseId ?? '');
@@ -62,7 +57,7 @@ export function AssignmentFormModal({ open, assignment, defaultCourseId, default
   const initialBatch = assignment ? (assignment.batchId ?? '') : (defaultBatchId ?? '');
   const selectedBatch = batchId ?? String(initialBatch);
   const modules = useFetch(
-    open && selectedCourse ? `/professor/courses/${selectedCourse}/modules` : null,
+    open && selectedCourse ? `${base}/worksheet-options/courses/${selectedCourse}/modules` : null,
     selectedBatch ? { batchId: selectedBatch } : undefined,
   );
   const moduleOnly = Boolean(course && !selectedBatch && !course.wholeCourse);
@@ -158,8 +153,8 @@ export function AssignmentFormModal({ open, assignment, defaultCourseId, default
           { attachment: file },
         );
         const res = assignment
-          ? await upload(`/professor/assignments/${assignment.id}`, body, { method: 'PUT' })
-          : await upload('/professor/assignments', body);
+          ? await upload(`${base}/assignments/${assignment.id}`, body, { method: 'PUT' })
+          : await upload(`${base}/assignments`, body);
         toast.success(assignment ? 'Assignment updated' : values.isPublished ? 'Assignment created and assigned' : 'Draft saved');
         return res.data;
       }}
@@ -181,6 +176,7 @@ export function AssignmentFormModal({ open, assignment, defaultCourseId, default
               />
               {form.values.selectStudents && (
                 <BatchStudentPicker
+                  base={base}
                   courseId={form.values.courseId}
                   batchId={form.values.batchId}
                   value={form.values.studentIds || []}

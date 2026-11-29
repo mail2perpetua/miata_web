@@ -1,6 +1,7 @@
 import { FormModal, useToast } from '@/components';
+import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
-import { accessEndDate, durationLabel, formatDate, formatMoney } from '@/utils/format';
+import { accessEndDate, durationLabel, formatDate, formatMoney, todayIso } from '@/utils/format';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 const amountError = (value, label) =>
@@ -93,6 +94,134 @@ export function EnrolmentFeeModal({ enrolment, currency, onClose, onSaved }) {
           discountAmount: Number(values.discountAmount || 0),
         });
         toast.success('Fee saved');
+        return res.data;
+      }}
+      onSuccess={onSaved}
+      onClose={onClose}
+    />
+  );
+}
+
+/** What the completion settings do to the student's session, for the confirmation text. */
+function completionEffects(policy) {
+  if (!policy) return '';
+  if (policy.passwordResetOnCompletion !== 'none')
+    return ' Under the completion settings they are also signed out and asked to set a new password.';
+  if (policy.logoutOnCompletion) return ' Under the completion settings they are also signed out.';
+  return '';
+}
+
+/**
+ * Mark an active enrolment completed by hand (whatever videos or assignments remain), dated today unless changed. It is
+ * permanent, as any completed course: the student is notified, the completion settings apply, and the certificate can be
+ * downloaded once the course fees are paid in full.
+ */
+export function CompleteCourseModal({ enrolment, studentName, onClose, onSaved }) {
+  const toast = useToast();
+  const settings = useFetch('/admin/settings');
+  const e = enrolment;
+  const today = todayIso();
+  return (
+    <FormModal
+      open
+      size="md"
+      title={`Mark as completed — ${e.courseTitle}`}
+      submitLabel="Mark as completed"
+      fields={[
+        {
+          name: 'completedOn',
+          label: 'Completion date',
+          type: 'date',
+          required: true,
+          hint: 'Today by default. Change it only if the course was completed on an earlier day.',
+        },
+      ]}
+      initialValues={{ completedOn: today }}
+      validate={(values) => ({
+        completedOn:
+          values.completedOn > today
+            ? 'The completion date cannot be in the future'
+            : e.enrolledOn && values.completedOn && values.completedOn < e.enrolledOn
+              ? `The completion date cannot be before the joining date (${formatDate(e.enrolledOn)})`
+              : null,
+      })}
+      intro={
+        <p className="muted" style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+          {studentName}’s course is recorded as completed, whatever videos or assignments remain. This cannot be undone: a completed course
+          cannot be reopened or removed. The student is notified.
+          {completionEffects(settings.data?.completionPolicy)} The certificate can be downloaded once the course fees are paid in full.
+        </p>
+      }
+      onSubmit={async (values) => {
+        const res = await api.post(`/admin/enrolments/${e.enrolmentId}/complete`, { completedOn: values.completedOn });
+        toast.success(res.data.sessionEnded ? 'Course completed — the student was signed out' : 'Course marked as completed');
+        return res.data;
+      }}
+      onSuccess={onSaved}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * The joining date and, once the course is completed, the completion date — both recorded automatically (the day of
+ * enrolment, the day of completion). The completion date is the one the certificate and transcript print.
+ */
+export function EnrolmentDatesModal({ enrolment, onClose, onSaved }) {
+  const toast = useToast();
+  const e = enrolment;
+  const completed = e.status === 'completed';
+  const today = todayIso();
+  return (
+    <FormModal
+      open
+      size="md"
+      title={`Dates — ${e.courseTitle}`}
+      submitLabel="Save dates"
+      fields={[
+        {
+          name: 'enrolledOn',
+          label: 'Joining date',
+          type: 'date',
+          required: true,
+          hint: 'Recorded automatically as the day the student was enrolled.',
+        },
+        ...(completed
+          ? [
+              {
+                name: 'completedOn',
+                label: 'Course completed on',
+                type: 'date',
+                required: true,
+                hint: 'Recorded automatically when the course was completed. Printed on the certificate and transcript.',
+              },
+            ]
+          : []),
+      ]}
+      initialValues={{ enrolledOn: e.enrolledOn ?? '', completedOn: e.completedOn ?? '' }}
+      validate={(values) => ({
+        enrolledOn: values.enrolledOn > today ? 'The joining date cannot be in the future' : null,
+        completedOn: !completed
+          ? null
+          : values.completedOn > today
+            ? 'The completion date cannot be in the future'
+            : values.completedOn && values.enrolledOn && values.completedOn < values.enrolledOn
+              ? 'The completion date cannot be before the joining date'
+              : null,
+      })}
+      intro={
+        <p className="muted" style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+          {completed
+            ? 'Both dates were set automatically. Change them only to correct the record; the change is logged.'
+            : 'The joining date was set automatically. The completion date is recorded when the course is completed.'}
+        </p>
+      }
+      onSubmit={async (values) => {
+        const res = await api.put(`/admin/enrolments/${e.enrolmentId}/dates`, {
+          enrolledOn: values.enrolledOn,
+          completedOn: completed ? values.completedOn : null,
+        });
+        toast.success('Dates saved');
         return res.data;
       }}
       onSuccess={onSaved}

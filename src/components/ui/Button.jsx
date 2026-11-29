@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Tooltip } from './Tooltip';
 
 /**
- * Button or link styled as a button.
+ * Button or link styled as a button: `to` for an app route, `href` for an external address (e.g. with target="_blank").
  * variant: primary (role accent) | navy | secondary | ghost | ghost-danger (turns red on hover) | danger · size: md | sm
  * tooltip: a hint shown on hover / keyboard focus (explain what an icon-only button does).
  */
@@ -31,6 +31,13 @@ function ButtonElement({ variant = 'primary', size = 'md', icon: Icon, loading =
       <Link to={to} className={classes} {...props}>
         {content}
       </Link>
+    );
+  }
+  if (props.href) {
+    return (
+      <a {...props} className={classes}>
+        {content}
+      </a>
     );
   }
   return (

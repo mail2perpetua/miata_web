@@ -556,6 +556,13 @@
   color: var(--home-blue);
 }
 
+/* An odd chip out on the last row sits centred under the two columns. */
+.home-chips li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 6px);
+}
+
 /* Navy statement strip: About Us objective and Faculty responsibility. */
 .home-objective,
 .home-callout {
@@ -621,6 +628,11 @@
 @media (max-width: 575px) {
   .home-chips {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-chips li:last-child:nth-child(odd) {
+    width: auto;
+    justify-self: stretch;
   }
 }
 
@@ -1343,28 +1355,42 @@
   color: var(--home-muted);
 }
 
-.home-org__note {
-  display: flex;
-  gap: 10px;
-  margin: 4px 0 0;
-  padding: 14px 16px;
+/* One disclaimer for all four organisations, below their cards. */
+.home-standards__disclaimer {
+  margin-top: 28px;
+  padding: 26px 30px;
   border: 1px solid rgba(var(--home-orange-rgb), 0.22);
-  border-radius: 14px;
+  border-left: 5px solid var(--home-orange);
+  border-radius: 20px;
   background-color: #fff7ef;
-  font-size: 14.5px;
-  line-height: 1.65;
+}
+
+.home-standards__disclaimer-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: #3d2a1a;
+}
+
+.home-standards__disclaimer-title svg {
+  flex: none;
+  color: var(--home-orange);
+}
+
+.home-standards__disclaimer p {
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  line-height: 1.75;
   font-weight: 500;
   color: #5b4636;
 }
 
-.home-org__note strong {
-  color: #3d2a1a;
-}
-
-.home-org__note svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--home-orange);
+.home-standards__disclaimer p:last-child {
+  margin-bottom: 0;
 }
 
 .home-governance {
@@ -1435,7 +1461,8 @@
 }
 
 @media (max-width: 575px) {
-  .home-org {
+  .home-org,
+  .home-standards__disclaimer {
     padding: 22px 20px;
   }
 
@@ -2081,5 +2108,176 @@
   .home-disclaimer__closing {
     padding: 22px 20px;
     font-size: 15px;
+  }
+}
+
+/* ─── Student testimonials (theme carousel, restyled for multi-paragraph testimonies) ─── */
+
+/* Equal-height cards whatever the length of each testimony; the author sits at the foot of every card. */
+.testimonial-two__carousel.owl-carousel .owl-stage {
+  display: flex;
+}
+
+.testimonial-two__carousel.owl-carousel .owl-item {
+  display: flex;
+}
+
+.testimonial-two__carousel .item {
+  display: flex;
+  width: 100%;
+}
+
+.testimonial-two__carousel.owl-carousel .owl-nav {
+  margin-top: 36px;
+}
+
+.testimonial-two__item {
+  display: flex;
+  width: 100%;
+  margin: 0;
+}
+
+.testimonial-two__item-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 34px 32px 64px;
+}
+
+/* The theme positions every svg in the card as its bottom wave; the lucide icons are inline line art. */
+.testimonial-two__item .testimonial-two__mark,
+.testimonial-two__item .testimonial-two__avatar svg {
+  position: static;
+  fill: none;
+}
+
+.testimonial-two__item .testimonial-two__mark {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  color: var(--home-orange);
+  opacity: 0.85;
+}
+
+.testimonial-two__quote {
+  margin: 14px 0 28px;
+  padding: 0;
+  color: var(--home-body);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.testimonial-two__quote p {
+  margin: 0 0 12px;
+  color: inherit;
+  font: inherit;
+}
+
+.testimonial-two__quote p:last-child {
+  margin-bottom: 0;
+}
+
+.testimonial-two__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  margin-top: auto;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--home-line);
+}
+
+.testimonial-two__meta img,
+.testimonial-two__avatar {
+  position: static;
+  flex: 0 0 64px;
+  width: 64px !important;
+  height: 64px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px rgba(var(--home-orange-rgb), 0.35);
+}
+
+.testimonial-two__meta img {
+  object-fit: cover;
+}
+
+.testimonial-two__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--home-navy), var(--home-blue));
+  color: #fff;
+}
+
+.testimonial-two__item .testimonial-two__avatar svg {
+  width: 30px;
+  height: 30px;
+}
+
+.testimonial-two__meta .testimonial-two__title {
+  margin: 0 0 5px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.testimonial-two__role {
+  margin: 0;
+  color: #b84f00;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.testimonial-two__meta .testimonial-two__designation {
+  margin: 3px 0 0;
+  color: var(--home-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+}
+
+/* The centre card is only raised from 1200px (three cards); below that the gap above the cards can shrink. */
+@media (max-width: 1199px) {
+  .testimonial-two__carousel {
+    padding-top: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  .testimonial-two__carousel {
+    padding-top: 28px;
+  }
+
+  .testimonial-two__item-inner {
+    padding: 28px 22px 58px;
+  }
+
+  .testimonial-two__item .testimonial-two__mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .testimonial-two__quote {
+    margin: 12px 0 24px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .testimonial-two__meta img,
+  .testimonial-two__avatar {
+    flex-basis: 56px;
+    width: 56px !important;
+    height: 56px;
+  }
+
+  .testimonial-two__meta .testimonial-two__title {
+    font-size: 18px;
   }
 }

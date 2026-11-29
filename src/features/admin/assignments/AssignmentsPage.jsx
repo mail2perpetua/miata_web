@@ -1,4 +1,5 @@
-import { ClipboardList, Download, Eye, Paperclip } from 'lucide-react';
+import { useState } from 'react';
+import { ClipboardList, Download, Eye, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Button,
@@ -16,10 +17,12 @@ import {
   Tabs,
 } from '@/components';
 import { useFetch } from '@/hooks/useFetch';
-import { useListQuery } from '@/hooks/useListQuery';
+import { useCreateDialog, useListQuery } from '@/hooks/useListQuery';
 import { download } from '@/services/api';
 import { formatDate, formatDateTime } from '@/utils/format';
 import { AssignedTo } from '@/features/shared/AssignedTo';
+import { AssignmentFormModal } from '@/features/professor/AssignmentFormModal';
+import { useDeleteAssignment } from '@/features/professor/useDeleteAssignment';
 
 const SUBMISSION_STATUSES = [
   { value: 'pending', label: 'Awaiting review' },
@@ -30,13 +33,16 @@ const SUBMISSION_STATUSES = [
 ];
 
 /**
- * Read-only overview: professors create, edit and publish assignments for the courses, modules and batches they teach.
- * With `batchId` (batch page) it lists that batch's work, with counts for its students only.
+ * Every assignment, which admins create, edit and delete like professors (in any course, module or batch). With
+ * `batchId` (batch page) it lists that batch's work, with counts for its students only.
  */
 export function AssignmentsTab({ courses, batches = [], batchId }) {
   const navigate = useNavigate();
   const { query, apiQuery, update, setPage, setSort } = useListQuery({ sort: 'created_at' });
   const state = useFetch('/admin/assignments', batchId ? { ...apiQuery, batchId } : apiQuery);
+  const [creating, setCreating] = useCreateDialog();
+  const [editing, setEditing] = useState(null);
+  const remove = useDeleteAssignment('/admin');
   const submissionsOf = (a) =>
     batchId ? `/admin/batches/${batchId}?tab=submissions&assignmentId=${a.id}` : `/admin/assignments?tab=submissions&assignmentId=${a.id}`;
 
@@ -70,6 +76,10 @@ export function AssignmentsTab({ courses, batches = [], batchId }) {
             { value: 'false', label: 'Drafts' },
           ]}
         />
+        <div className="spacer" />
+        <Button icon={Plus} size="sm" onClick={() => setCreating(true)}>
+          Add Assignment
+        </Button>
       </div>
       {state.error ? (
         <ErrorState error={state.error} onRetry={state.reload} />
@@ -124,14 +134,36 @@ export function AssignmentsTab({ courses, batches = [], batchId }) {
               header: <span className="sr-only">Actions</span>,
               align: 'right',
               render: (a) => (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={Eye}
-                  to={submissionsOf(a)}
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label="View submissions"
-                />
+                <span className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Eye}
+                    to={submissionsOf(a)}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label="View submissions"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Pencil}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditing(a);
+                    }}
+                    aria-label="Edit assignment"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Trash2}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      remove(a, state.reload);
+                    }}
+                    aria-label="Delete assignment"
+                  />
+                </span>
               ),
             },
           ]}
@@ -139,12 +171,21 @@ export function AssignmentsTab({ courses, batches = [], batchId }) {
             <EmptyState
               icon={ClipboardList}
               title="No assignments"
-              message="Assignments appear here once professors create them for their courses or modules."
+              message="Add an assignment for a course, module or batch, or wait for the professors to create theirs."
             />
           }
         />
       )}
       <Pagination meta={state.meta} onPage={setPage} noun="assignments" />
+      <AssignmentFormModal
+        base="/admin"
+        open={creating}
+        defaultCourseId={query.courseId}
+        defaultBatchId={batchId ?? query.batchId}
+        onClose={() => setCreating(false)}
+        onSaved={state.reload}
+      />
+      <AssignmentFormModal base="/admin" open={Boolean(editing)} assignment={editing} onClose={() => setEditing(null)} onSaved={state.reload} />
     </Card>
   );
 }
@@ -283,7 +324,10 @@ export default function AssignmentsPage() {
 
   return (
     <>
-      <PageHeader title="Assignments" subtitle="Monitor assignments and track submissions, reviews, rework and completion." />
+      <PageHeader
+        title="Assignments"
+        subtitle="Create assignments for any course, module or batch, and track and review submissions, rework and completion."
+      />
       <Tabs
         value={tab}
         onChange={(value) =>
@@ -307,8 +351,8 @@ export default function AssignmentsPage() {
         <SubmissionsTab courses={courses.data ?? []} batches={batches.data ?? []} />
       )}
       <p className="muted" style={{ marginTop: 12, fontSize: 'var(--fs-sm)' }}>
-        Assignments are created, assigned and reviewed by the professors teaching each course, module or batch; this view is read-only.{' '}
-        <Link to="/admin/courses">Manage course professors</Link> or <Link to="/admin/batches">batch professors</Link>.
+        Professors create, assign and review the work of the courses, modules and batches they teach; admins can do the same
+        everywhere. <Link to="/admin/courses">Manage course professors</Link> or <Link to="/admin/batches">batch professors</Link>.
       </p>
     </>
   );

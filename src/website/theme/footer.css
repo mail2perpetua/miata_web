@@ -414,6 +414,55 @@
   color: #fff;
 }
 
+/* Representatives (Asia, international), under the contact details */
+.site-footer__reps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__rep {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--footer-line);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.site-footer__rep-name {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #fff;
+}
+
+.site-footer__rep-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+  overflow-wrap: anywhere;
+}
+
+.site-footer__rep-line svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--footer-accent);
+}
+
+a.site-footer__rep-line:hover,
+a.site-footer__rep-line:focus-visible {
+  color: var(--footer-accent);
+}
+
 /* Keyboard focus on the dark background. */
 .site-footer a:focus-visible,
 .site-footer button:focus-visible {

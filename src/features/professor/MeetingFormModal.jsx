@@ -42,8 +42,8 @@ function savedMessage(meeting, creating) {
 }
 
 /** The batch's students as checkboxes, bound to form.values.studentIds. */
-function StudentPicker({ batchId, value, onChange, error }) {
-  const students = useFetch(`/professor/meetings/batches/${batchId}/students`);
+function StudentPicker({ base, batchId, value, onChange, error }) {
+  const students = useFetch(`${base}/meetings/batches/${batchId}/students`);
   const selected = Array.isArray(value) ? value : [];
   const toggle = (id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const all = students.data ?? [];
@@ -90,13 +90,13 @@ function StudentPicker({ batchId, value, onChange, error }) {
 }
 
 /**
- * Schedule or edit an online class for one of the professor's batches. Students in the audience are e-mailed the
- * details (and told again about changes) by the API.
+ * Schedule or edit an online class: professors ('/professor') for one of their batches, admins ('/admin') for any batch.
+ * Students in the audience are e-mailed the details (and told again about changes) by the API.
  */
-export function MeetingFormModal({ open, meeting, onClose, onSaved }) {
+export function MeetingFormModal({ base = '/professor', open, meeting, onClose, onSaved }) {
   const toast = useToast();
   const creating = !meeting;
-  const batches = useFetch(open ? '/professor/batches' : null);
+  const batches = useFetch(open ? (base === '/admin' ? '/admin/lookups/batches' : '/professor/batches') : null);
   const [current, setCurrent] = useState({});
   const [date, time] = toLocalInput(meeting?.startsAt).split('T');
   const endTime = toLocalInput(meeting?.endsAt).split('T')[1];
@@ -188,7 +188,7 @@ export function MeetingFormModal({ open, meeting, onClose, onSaved }) {
           description: values.description || null,
         };
         try {
-          const res = creating ? await api.post('/professor/meetings', body) : await api.put(`/professor/meetings/${meeting.id}`, body);
+          const res = creating ? await api.post(`${base}/meetings`, body) : await api.put(`${base}/meetings/${meeting.id}`, body);
           if (res.data.unchanged) toast.info('No changes to save — nobody was notified.');
           else toast.success(savedMessage(res.data, creating));
           return res.data;
@@ -210,6 +210,7 @@ export function MeetingFormModal({ open, meeting, onClose, onSaved }) {
         current.audience === 'selected' &&
         current.batchId && (
           <StudentPicker
+            base={base}
             key={current.batchId}
             batchId={current.batchId}
             value={form.values.studentIds}

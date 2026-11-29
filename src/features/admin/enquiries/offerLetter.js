@@ -1,13 +1,42 @@
 import { accessEndDate } from '@/utils/format';
 import * as v from '@/utils/validation';
 
-// Conditional offer letter of an enquiry: pending (not generated) → generated → sent.
+// An enquiry's offer letters, each: pending (not generated) → generated → sent.
 export const OFFER_STATUS = {
   pending: { label: 'Pending', tone: 'gray' },
   generated: { label: 'Generated', tone: 'amber' },
   sent: { label: 'Sent', tone: 'green' },
 };
 export const OFFER_STATUS_OPTIONS = Object.entries(OFFER_STATUS).map(([value, { label }]) => ({ value, label }));
+
+/**
+ * The two letters an enquiry can be sent. The conditional one has payment terms (deposit, instalments, full-payment
+ * discount, bank details) and the Annexure; the unconditional one has the programme details and "All conditions are met".
+ */
+export const OFFER_TYPES = {
+  conditional: {
+    title: 'Conditional offer letter',
+    short: 'Conditional',
+    contents: 'Programme details, payment terms, bank details and the Annexure',
+  },
+  unconditional: {
+    title: 'Unconditional offer letter',
+    short: 'Unconditional',
+    contents: 'Programme details and “All conditions are met”; no payment terms or Annexure',
+  },
+};
+export const OFFER_TYPE_KEYS = Object.keys(OFFER_TYPES);
+export const OFFER_TYPE_OPTIONS = OFFER_TYPE_KEYS.map((value) => ({ value, label: OFFER_TYPES[value].short }));
+
+/** Only the conditional letter states a deposit and a full-payment discount. */
+export const hasPaymentTerms = (type) => type !== 'unconditional';
+
+/** "its conditional offer letter", "its conditional and unconditional offer letters" (for the delete confirmation). */
+export function lettersPhrase(statuses = {}) {
+  const types = OFFER_TYPE_KEYS.filter((t) => statuses[t] && statuses[t] !== 'pending');
+  if (!types.length) return '';
+  return `its ${types.join(' and ')} offer letter${types.length > 1 ? 's' : ''}`;
+}
 
 /** The study modes offered on the Apply Now form. */
 export const STUDY_MODES = ['Hybrid (6 months, online)', 'On Shore (1 year, full-time)'];
@@ -63,10 +92,10 @@ export function toFormValues(draft) {
   };
 }
 
-/** Form values → the PUT body. */
-export function toPayload(values) {
+/** Form values → the PUT body (the unconditional letter has no deposit or discount). */
+export function toPayload(values, type = 'conditional') {
   const text = (s) => s.trim() || null;
-  return {
+  const payload = {
     studentName: values.studentName.trim(),
     address: text(values.address),
     country: text(values.country),
@@ -77,13 +106,19 @@ export function toPayload(values) {
     endDate: values.endDate,
     currency: values.currency.trim().toUpperCase(),
     tuitionFee: Number(values.tuitionFee) || 0,
-    depositAmount: Number(values.depositAmount) || 0,
-    fullPaymentDiscount: Number(values.fullPaymentDiscount) || 0,
   };
+  if (!hasPaymentTerms(type)) return payload;
+  return { ...payload, depositAmount: Number(values.depositAmount) || 0, fullPaymentDiscount: Number(values.fullPaymentDiscount) || 0 };
 }
 
 /** The same rules as the API, so mistakes show on the field before anything is sent. */
-export function validateOffer(values) {
+export function validateOffer(values, type = 'conditional') {
+  const errors = validateLetter(values);
+  if (!hasPaymentTerms(type)) return { ...errors, depositAmount: null, fullPaymentDiscount: null };
+  return errors;
+}
+
+function validateLetter(values) {
   const { fee, deposit, discount } = feeSummary(values);
   const addressLines = values.address.split('\n').filter((l) => l.trim()).length;
   return {

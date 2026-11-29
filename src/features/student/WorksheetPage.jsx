@@ -278,7 +278,7 @@ export default function WorksheetPage() {
   const { worksheetId } = useParams();
   const state = useFetch(`/student/worksheets/${worksheetId}`);
   const confirm = useConfirm();
-  const { run } = useApiAction();
+  const { run, busy } = useApiAction();
   const [entryModal, setEntryModal] = useState(null);
   const [editingDetails, setEditingDetails] = useState(false);
 
@@ -315,6 +315,18 @@ export default function WorksheetPage() {
                   {w.courseTitle}
                   {w.moduleTitle ? ` · ${w.moduleTitle}` : ''} · <LogbookStatus status={w.status} />
                 </>
+              }
+              actions={
+                s && (
+                  <Button
+                    variant="secondary"
+                    icon={Download}
+                    loading={busy === 'logbook-pdf'}
+                    onClick={() => run(() => download('/student/logbook', { worksheetId: w.id }), { key: 'logbook-pdf' })}
+                  >
+                    Log book PDF
+                  </Button>
+                )
               }
             />
             <div className="split">

@@ -194,6 +194,7 @@ export default function WorksheetReviewPage({ base }) {
   const { submissionId } = useParams();
   const state = useFetch(`${base}/worksheet-submissions/${submissionId}`);
   const started = useRef(false);
+  const { run, busy } = useApiAction();
   const { data, setData } = state;
 
   // A professor opening a submitted logbook moves it to "In Review", so the student can see it is being looked at.
@@ -220,6 +221,16 @@ export default function WorksheetReviewPage({ base }) {
                 <>
                   {s.studentName} · {s.studentCode} · <LogbookStatus status={s.status} />
                 </>
+              }
+              actions={
+                <Button
+                  variant="secondary"
+                  icon={Download}
+                  loading={busy === 'pdf'}
+                  onClick={() => run(() => download(`${base}/worksheet-submissions/${s.id}/pdf`), { key: 'pdf' })}
+                >
+                  Log book PDF
+                </Button>
               }
             />
             <div className="split">

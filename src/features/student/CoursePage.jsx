@@ -8,7 +8,9 @@ import {
   CirclePlay,
   ClipboardList,
   ClipboardPen,
+  Download,
   FileText,
+  FolderOpen,
 } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { AsyncContent, Avatar, Button, Card, EmptyState, PageHeader, ProgressRing, StatusBadge } from '@/components';
@@ -17,6 +19,10 @@ import { durationLabel, formatDate, formatDuration } from '@/utils/format';
 import { ClassDetailsModal, SessionSchedule, UpcomingClassesCard } from './ClassWidgets';
 import { classWhenShort, sessionWindow } from '@/features/shared/classes';
 import { LogbookStatus } from '@/features/shared/worksheets/LogbookViews';
+import { MaterialRow } from '@/features/shared/materials/MaterialRow';
+import { RESULT_LABEL, resultTone } from '@/features/shared/results/results';
+import { useApiAction } from '@/hooks/useApiAction';
+import { download } from '@/services/api';
 
 // Sessions shown in a module's schedule before "Show all".
 const SCHEDULE_ROWS = 6;
@@ -130,6 +136,7 @@ function ModuleSchedule({ module: m, onOpenClass }) {
 export default function CoursePage() {
   const { courseId } = useParams();
   const { hash } = useLocation();
+  const { run, busy } = useApiAction();
   const state = useFetch(`/student/courses/${courseId}`);
   // Practical worksheets come from their own endpoint; the course loads without them.
   const worksheets = useFetch('/student/worksheets', { courseId }).data ?? [];
@@ -179,9 +186,17 @@ export default function CoursePage() {
                             {topics.length} lessons
                             {m.sessionStats.total > 0 && ` · ${m.sessionStats.total} sessions`} · {m.videos.length} videos ·{' '}
                             {m.assignments.length} assignments
+                            {m.materials.length > 0 && ` · ${m.materials.length} materials`}
                           </span>
                         </span>
                         <ModuleTeaching module={m} />
+                        {m.result && (
+                          <StatusBadge
+                            status={m.result.result}
+                            label={`Grade ${m.result.grade} · ${RESULT_LABEL[m.result.result]}`}
+                            tone={resultTone(m.result.result)}
+                          />
+                        )}
                         {m.status && <StatusBadge status={m.status === 'no_requirements' ? 'not_started' : m.status} />}
                         {isOpen(m, i) ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
                       </button>
@@ -228,12 +243,23 @@ export default function CoursePage() {
                             .map((w) => (
                               <WorksheetRow key={`w${w.id}`} worksheet={w} />
                             ))}
+                          {m.materials.length > 0 && (
+                            <h3 className="module-section__title">
+                              <FolderOpen aria-hidden="true" /> Course material
+                            </h3>
+                          )}
+                          {m.materials.map((x) => (
+                            <MaterialRow key={`m${x.id}`} material={x} path={`/student/materials/${x.id}/file`} />
+                          ))}
                         </div>
                       )}
                     </div>
                   );
                 })}
-                {(c.generalVideos.length > 0 || c.generalAssignments.length > 0 || worksheets.some((w) => !w.moduleId)) && (
+                {(c.generalVideos.length > 0 ||
+                  c.generalAssignments.length > 0 ||
+                  c.generalMaterials.length > 0 ||
+                  worksheets.some((w) => !w.moduleId)) && (
                   <Card title="Course resources">
                     {c.generalVideos.map((v) => (
                       <VideoRow key={v.id} video={v} />
@@ -246,6 +272,9 @@ export default function CoursePage() {
                       .map((w) => (
                         <WorksheetRow key={`w${w.id}`} worksheet={w} />
                       ))}
+                    {c.generalMaterials.map((x) => (
+                      <MaterialRow key={`m${x.id}`} material={x} path={`/student/materials/${x.id}/file`} />
+                    ))}
                   </Card>
                 )}
               </div>
@@ -284,6 +313,21 @@ export default function CoursePage() {
                   )}
                 </Card>
                 <UpcomingClassesCard classes={c.upcomingClasses} courseId={c.id} onOpen={setSelectedClass} />
+                <Card title="Documents" icon={Download} subtitle="Your grades and records for this course.">
+                  <div className="stack" style={{ gap: 8 }}>
+                    <Button
+                      variant="secondary"
+                      icon={Download}
+                      loading={busy === 'transcript'}
+                      onClick={() => run(() => download('/student/transcript', { courseId: c.id }), { key: 'transcript' })}
+                    >
+                      Download transcript
+                    </Button>
+                    <Button variant="ghost" to="/student/documents">
+                      Certificate and log book
+                    </Button>
+                  </div>
+                </Card>
               </div>
             </div>
             {selectedClass && <ClassDetailsModal cls={selectedClass} onClose={() => setSelectedClass(null)} />}

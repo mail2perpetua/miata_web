@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HERO, NETWORK_COUNTRIES } from '../content/academy';
-import { BROCHURE_URL } from '../content/site';
+import { BROCHURE_FILE_NAME, BROCHURE_URL } from '../content/site';
 import { ThemeButton } from './SectionTitle';
 
 const CAROUSEL = { items: 1, margin: 0, smartSpeed: 700, loop: true, autoplay: true, autoplayTimeout: 3000, nav: false, dots: false };
@@ -89,7 +89,7 @@ export function WelcomeHero() {
                 <ThemeButton as={Link} to="/apply" secondary style={BUTTON_STYLE}>
                   Apply Now
                 </ThemeButton>{' '}
-                <ThemeButton href={BROCHURE_URL} style={BUTTON_STYLE}>
+                <ThemeButton href={BROCHURE_URL} download={BROCHURE_FILE_NAME} style={BUTTON_STYLE}>
                   Download Brochure
                 </ThemeButton>
               </div>
