@@ -7,6 +7,25 @@ import { loadThemePlugins } from './themeAssets';
 
 const parseOptions = (value) => (typeof value === 'object' ? value : JSON.parse(value || '{}'));
 
+const POPUP_OPTIONS = { type: 'iframe', mainClass: 'mfp-fade', removalDelay: 160, preloader: true, fixedContentPos: false };
+// A video file opened in the theme's iframe shows the browser's own player, which offers a download. Video files play
+// in this <video> in the same frame instead (styled like the iframe and that player in website.css); other popups
+// keep the iframe.
+const VIDEO_FILE_POPUP = {
+  ...POPUP_OPTIONS,
+  iframe: {
+    markup:
+      '<div class="mfp-iframe-scaler"><div class="mfp-close"></div><div class="mfp-video-frame">' +
+      '<video class="mfp-iframe" controls autoplay playsinline controlslist="nodownload"></video></div></div>',
+  },
+  callbacks: {
+    beforeClose() {
+      this.content?.find('video').each((_, video) => video.pause());
+    },
+  },
+};
+const isVideoFile = (el) => /\.(mp4|m4v|webm)$/i.test(el.dataset.mfpSrc || el.getAttribute('href') || '');
+
 /** Scroll reveal, as WOW.js did it: hidden until the element enters the viewport, then the animate.css animation runs. */
 function revealOnScroll(elements) {
   if (!elements.length) return undefined;
@@ -124,9 +143,10 @@ function vendorPlugins(pick) {
   carousels.forEach((el) => $(el).owlCarousel(parseOptions(el.dataset.owlOptions)));
 
   const popups = pick('.video-popup');
-  if (popups.length) {
-    $(popups).magnificPopup({ type: 'iframe', mainClass: 'mfp-fade', removalDelay: 160, preloader: true, fixedContentPos: false });
-  }
+  const filePopups = popups.filter(isVideoFile);
+  const framePopups = popups.filter((el) => !isVideoFile(el));
+  if (filePopups.length) $(filePopups).magnificPopup(VIDEO_FILE_POPUP);
+  if (framePopups.length) $(framePopups).magnificPopup(POPUP_OPTIONS);
 
   const tilts = pick('.eduact-tilt');
   tilts.forEach((el) => $(el).tilt(parseOptions(el.dataset.tiltOptions)));

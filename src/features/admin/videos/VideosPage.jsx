@@ -20,7 +20,7 @@ import {
 import { useApiAction } from '@/hooks/useApiAction';
 import { useFetch } from '@/hooks/useFetch';
 import { useCreateDialog, useListQuery } from '@/hooks/useListQuery';
-import { api } from '@/services/api';
+import { api, apiUrl } from '@/services/api';
 import { formatBytes, formatDate, formatDuration } from '@/utils/format';
 import { AvailabilityChips } from '../shared/BatchAvailability';
 import { actionsColumn } from '../shared/columns';
@@ -57,7 +57,7 @@ function PreviewModal({ base, video, onClose }) {
     <Modal open title={video.title} onClose={onClose} size="xl">
       {access.data ? (
         <div className="player">
-          <video src={access.data.url} controls autoPlay controlsList="nodownload" />
+          <video src={apiUrl(access.data.url)} controls autoPlay controlsList="nodownload" onContextMenu={(e) => e.preventDefault()} />
         </div>
       ) : (
         <PageLoader />

@@ -69,7 +69,13 @@ export function CareerHero() {
                   ...shown('950ms', 'zoomIn', { left: '0px', top: 'auto', bottom: '20px', right: 'auto' }),
                 }}
               >
-                <a href="/assets/images/backgrounds/intro1.mp4" className="video-popup" aria-label="Play the MIATA introduction video">
+                {/* The popup reads data-mfp-src; the file is not the link target, so it cannot be opened in a tab on its own. */}
+                <a
+                  href="#"
+                  data-mfp-src="/assets/images/backgrounds/intro1.mp4"
+                  className="video-popup"
+                  aria-label="Play the MIATA introduction video"
+                >
                   <span className="icon-play"></span>
                 </a>
               </div>

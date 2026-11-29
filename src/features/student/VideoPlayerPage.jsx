@@ -18,6 +18,7 @@ function Player({ video, onRefreshStream }) {
   const [progress, setProgress] = useState(video.progress);
   const [src, setSrc] = useState(apiUrl(video.stream.url));
   const completedRef = useRef(Boolean(video.progress.completedAt));
+  const streamRetries = useRef(0);
 
   const beat = useCallback(
     async (force = false) => {
@@ -52,13 +53,17 @@ function Player({ video, onRefreshStream }) {
   useEffect(() => () => videoRef.current && !videoRef.current.paused && beat(true), [beat]);
 
   const onLoaded = () => {
+    streamRetries.current = 0;
     const el = videoRef.current;
     const resumeAt = progress.lastPosition;
     if (resumeAt > 5 && resumeAt < el.duration - 5) el.currentTime = resumeAt;
   };
 
-  // Signed stream URLs expire after two hours; fetch a fresh one and continue from the same spot.
+  // Signed stream URLs expire after two hours; fetch a fresh one and continue from the same spot. Two failed fresh
+  // URLs in a row (the stream cannot load in this browser) stop the retries instead of looping.
   const onError = async () => {
+    if (streamRetries.current >= 2) return;
+    streamRetries.current += 1;
     const at = videoRef.current?.currentTime ?? 0;
     const fresh = await onRefreshStream();
     if (fresh) {
