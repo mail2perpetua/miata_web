@@ -9,7 +9,7 @@ import '../theme/footer.css';
 const WHATSAPP_URL = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(CONTACT.whatsappMessage)}`;
 
 const CONTACT_ITEMS = [
-  { icon: MapPin, label: 'Address', value: CONTACT.footerAddress },
+  { icon: MapPin, label: 'Address', value: CONTACT.address },
   { icon: Phone, label: 'Mobile', value: CONTACT.phoneSpaced, href: `tel:${CONTACT.phone}` },
   { icon: Building2, label: 'Office', value: CONTACT.officePhoneSpaced, href: `tel:${CONTACT.officeTel}` },
   { icon: Mail, label: 'General enquiries', value: CONTACT.email, href: `mailto:${CONTACT.email}` },

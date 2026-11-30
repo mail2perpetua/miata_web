@@ -1,6 +1,6 @@
 // Contact details and navigation shared by the header, mobile menu, footer and contact page.
 
-/** The Chennai office (IEC, MIATA's official representative for Asia): the footer's main address and the IEC entry. */
+/** The Chennai office of IEC, MIATA's official representative for Asia (the IEC entry under "Get in Touch"). */
 const CHENNAI_ADDRESS = '1A, Jai Durga Apartments, 1st Avenue, Ashok Nagar, Chennai – 600083, Tamil Nadu, India';
 
 export const CONTACT = {
@@ -11,9 +11,8 @@ export const CONTACT = {
   officeTel: '+61396298835', // office number for tel: links (international format)
   email: 'info@miataedu.org',
   admissionsEmail: 'admissions@miataedu.org',
-  address: 'Level 3, 51 Queen St, Melbourne VIC 3000', // Contact and Campus pages
+  address: 'Level 3, 51 Queen St, Melbourne VIC 3000', // MIATA's main address: footer, Contact and Campus pages
   mapQuery: 'Level 3, 51 Queen St, Melbourne VIC 3000, Australia',
-  footerAddress: CHENNAI_ADDRESS, // the footer's "Get in Touch" address
   // Floating WhatsApp / call buttons
   whatsapp: '61468474480', // wa.me needs digits only, no "+"
   whatsappMessage: 'Hello, I would like to know more details.',
