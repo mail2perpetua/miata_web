@@ -1,7 +1,7 @@
 // Contact details and navigation shared by the header, mobile menu, footer and contact page.
 
 /** The Chennai office of IEC, MIATA's official representative for Asia (the IEC entry under "Get in Touch"). */
-// const CHENNAI_ADDRESS = '1A, Jai Durga Apartments, 1st Avenue, Ashok Nagar, Chennai – 600083, Tamil Nadu, India';
+const CHENNAI_ADDRESS = '1A, Jai Durga Apartments, 1st Avenue, Ashok Nagar, Chennai – 600083, Tamil Nadu, India';
 const AUSTRALIA_ADDRESS = 'Level M, 51 queens street Melbourne Victoria 3000';
 
 export const CONTACT = {
@@ -29,7 +29,7 @@ export const REPRESENTATIVES = [
     role: 'Official Representative for Asia',
     name: 'IEC – International Educational Council',
     department: 'Marketing Management',
-    address: AUSTRALIA_ADDRESS,
+    address: CHENNAI_ADDRESS,
     email: 'asia@miataedu.org',
     phones: [
       { tel: '+919025562458', display: '+91 90255 62458' },
