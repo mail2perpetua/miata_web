@@ -13,7 +13,15 @@ export const CAMPUS = {
    *   { src: '/assets/images/campus/reception.jpg', caption: 'Reception, Level 3, 51 Queen St', alt: 'MIATA reception desk' }
    * `alt` describes the photo for screen readers (defaults to the caption).
    */
-  photos: [],
+  photos: [
+    { src: '/assets/images/campus/reception.jpg', caption: 'Reception', alt: 'MIATA reception with the MIATA crest and name on the wall' },
+    { src: '/assets/images/campus/student-support-desk.jpg', caption: 'Student Support Services', alt: 'Student Support Services counter' },
+    { src: '/assets/images/campus/student-support-forms.jpg', caption: 'Student Support corridor', alt: 'Corridor with the student forms rack, notice board and Student Support Services counter' },
+    { src: '/assets/images/campus/ultrasound-training-room.jpg', caption: 'Ultrasound training room', alt: 'Training room with an ultrasound machine and examination bed' },
+    { src: '/assets/images/campus/boardroom.jpg', caption: 'Boardroom', alt: 'Boardroom with a long table and leather chairs' },
+    { src: '/assets/images/campus/classroom.jpg', caption: 'Classroom', alt: 'Classroom with desks, chairs and a whiteboard' },
+    { src: '/assets/images/campus/classroom-kitchenette.jpg', caption: 'Classroom', alt: 'Classroom with desks counter' },
+  ],
 
   /**
    * Optional virtual tour video: a YouTube embed address, e.g. 'https://www.youtube-nocookie.com/embed/VIDEO_ID'.
