@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FileCheck, FileText, Mail, Phone, RefreshCw, Send } from 'lucide-react';
+import { FileCheck, FileText, Mail, Phone, RefreshCw, Send, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Alert, Button, InfoList, Modal, PageLoader, SelectField, StatusBadge, TextArea, TextField } from '@/components';
 import { useApiAction } from '@/hooks/useApiAction';
 import { useFetch } from '@/hooks/useFetch';
@@ -9,7 +10,7 @@ import { ENQUIRY_STATUSES } from './enquiryStatuses';
 import { OFFER_TYPES, OFFER_TYPE_KEYS } from './offerLetter';
 import { OfferStatusBadge } from './OfferLetterModal';
 
-export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter }) {
+export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter, onAddStudent }) {
   const state = useFetch(`/admin/enquiries/${enquiryId}`);
   const { run, busy } = useApiAction();
   const [note, setNote] = useState('');
@@ -117,6 +118,20 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
               hint={e.followUpOn ? `Follow up on ${formatDate(e.followUpOn)}` : 'Optional reminder date'}
             />
           </div>
+
+          {e.student ? (
+            <Alert tone="success">
+              Student record: <Link to={`/admin/students/${e.student.id}`}>{e.student.fullName}</Link> ({e.student.studentCode})
+            </Alert>
+          ) : (
+            e.status === 'converted' && (
+              <div className="form-actions">
+                <Button icon={UserPlus} onClick={() => onAddStudent(e)}>
+                  Add Student
+                </Button>
+              </div>
+            )
+          )}
 
           <div>
             <div className="field__label" style={{ marginBottom: 8 }}>

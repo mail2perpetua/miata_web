@@ -27,6 +27,7 @@ import { OFFER_STATUS_OPTIONS, OFFER_TYPES, OFFER_TYPE_KEYS, OFFER_TYPE_OPTIONS,
 import { OfferLetterModal, OfferStatusBadge } from './OfferLetterModal';
 import { AnchoredMenu } from '../shared/AnchoredMenu';
 import { actionsColumn } from '../shared/columns';
+import { PersonFormModal } from '../shared/PersonFormModal';
 import { RowActions } from '../shared/RowActions';
 import { useDeleteAction } from '../shared/useDeleteAction';
 
@@ -87,6 +88,8 @@ export default function EnquiriesPage() {
   // The offer letter dialog ({ id, type }); fromDetail reopens the enquiry when it closes.
   const [offerFor, setOfferFor] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  // The converted enquiry being added as a student; the enquiry reopens when the dialog closes.
+  const [studentFrom, setStudentFrom] = useState(null);
   const { remove, deleting } = useDeleteAction();
   const confirmDelete = (e) =>
     remove({
@@ -265,6 +268,10 @@ export default function EnquiriesPage() {
             setOpenId(null);
             setOfferFor({ id, type, fromDetail: true });
           }}
+          onAddStudent={(enquiry) => {
+            setOpenId(null);
+            setStudentFrom(enquiry);
+          }}
         />
       )}
       {offerFor && (
@@ -276,6 +283,15 @@ export default function EnquiriesPage() {
           onClose={() => {
             setOfferFor(null);
             if (offerFor.fromDetail) setOpenId(offerFor.id);
+          }}
+        />
+      )}
+      {studentFrom && (
+        <AddStudentFromEnquiry
+          enquiry={studentFrom}
+          onClose={() => {
+            setStudentFrom(null);
+            setOpenId(studentFrom.id);
           }}
         />
       )}
@@ -294,6 +310,28 @@ export default function EnquiriesPage() {
         onClose={() => setCreating(false)}
       />
     </>
+  );
+}
+
+/** The Students module's "Add student" dialog, prefilled from the enquiry. */
+function AddStudentFromEnquiry({ enquiry: e, onClose }) {
+  // The form takes its initial values once, so the courses are needed before it opens.
+  const courses = useFetch('/admin/lookups/courses');
+  const interest = e.courseInterest?.trim().toLowerCase();
+  const course = courses.data?.find((c) => c.isActive && c.title.toLowerCase() === interest);
+  return (
+    <PersonFormModal
+      open={!courses.loading}
+      role="student"
+      defaults={{
+        fullName: e.name,
+        email: e.email,
+        phone: e.phone ?? '',
+        courseIds: course ? [course.id] : [],
+        enquiryId: e.id,
+      }}
+      onClose={onClose}
+    />
   );
 }
 
