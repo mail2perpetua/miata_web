@@ -28,7 +28,7 @@ import { OfferLetterModal, OfferStatusBadge } from './OfferLetterModal';
 import { AnchoredMenu } from '../shared/AnchoredMenu';
 import { actionsColumn } from '../shared/columns';
 import { PersonFormModal } from '../shared/PersonFormModal';
-import { RowActions } from '../shared/RowActions';
+import { RowActionsMenu } from '../shared/RowActionsMenu';
 import { useDeleteAction } from '../shared/useDeleteAction';
 
 const OFFER_ICON = { conditional: FileText, unconditional: FileCheck };
@@ -69,7 +69,7 @@ function OfferLetterCell({ enquiry: e, onOpen }) {
   );
 }
 
-const MANUAL_FIELDS = [
+const DETAIL_FIELDS = [
   { name: 'name', label: 'Name', required: true },
   { name: 'email', label: 'Email', type: 'email', required: true },
   { name: 'phone', label: 'Phone', type: 'tel' },
@@ -77,6 +77,18 @@ const MANUAL_FIELDS = [
   { name: 'subject', label: 'Subject', span: true },
   { name: 'message', label: 'Message / details', type: 'textarea', required: true, span: true },
 ];
+
+/**
+ * The add / edit enquiry fields, with the active courses to pick the course of interest from. `current` is the enquiry's
+ * saved course: it stays selectable when it is not one of them (typed on the website form, or a course since retired).
+ */
+function useEnquiryFields(current) {
+  const courses = useFetch('/admin/lookups/courses');
+  const titles = (courses.data ?? []).filter((c) => c.isActive).map((c) => c.title);
+  if (current && !titles.includes(current)) titles.push(current);
+  const options = titles.map((title) => ({ value: title, label: title }));
+  return DETAIL_FIELDS.map((f) => (f.name === 'courseInterest' ? { ...f, type: 'select', options } : f));
+}
 
 export default function EnquiriesPage() {
   const toast = useToast();
@@ -91,6 +103,7 @@ export default function EnquiriesPage() {
   // The converted enquiry being added as a student; the enquiry reopens when the dialog closes.
   const [studentFrom, setStudentFrom] = useState(null);
   const { remove, deleting } = useDeleteAction();
+  const addFields = useEnquiryFields();
   const confirmDelete = (e) =>
     remove({
       path: `/admin/enquiries/${e.id}`,
@@ -225,12 +238,6 @@ export default function EnquiriesPage() {
                 render: (e) => <span className="nowrap">{formatDate(e.createdAt)}</span>,
               },
               {
-                key: 'followUpOn',
-                header: 'Follow-up',
-                sortKey: 'follow_up_on',
-                render: (e) => (e.followUpOn ? <span className="nowrap">{formatDate(e.followUpOn)}</span> : '—'),
-              },
-              {
                 key: 'email',
                 header: 'Email',
                 render: (e) => (e.source === 'website' ? <StatusBadge status={e.emailStatus} /> : <span className="muted">—</span>),
@@ -242,7 +249,7 @@ export default function EnquiriesPage() {
                 render: (e) => <OfferLetterCell enquiry={e} onOpen={(type) => setOfferFor({ id: e.id, type })} />,
               },
               actionsColumn((e) => (
-                <RowActions
+                <RowActionsMenu
                   label={`the enquiry from ${e.name}`}
                   onView={() => setOpenId(e.id)}
                   onEdit={() => setEditingId(e.id)}
@@ -300,7 +307,7 @@ export default function EnquiriesPage() {
         open={creating}
         title="Add enquiry"
         submitLabel="Save enquiry"
-        fields={MANUAL_FIELDS}
+        fields={addFields}
         initialValues={{ name: '', email: '', phone: '', courseInterest: '', subject: '', message: '' }}
         onSubmit={async (values) => {
           await api.post('/admin/enquiries', { ...values, phone: values.phone || null });
@@ -340,6 +347,7 @@ function EditEnquiryModal({ enquiryId, onClose, onSaved }) {
   const toast = useToast();
   const state = useFetch(`/admin/enquiries/${enquiryId}`);
   const e = state.data;
+  const fields = useEnquiryFields(e?.courseInterest);
   if (!e) {
     return (
       <Modal open title="Edit enquiry" onClose={onClose}>
@@ -352,7 +360,7 @@ function EditEnquiryModal({ enquiryId, onClose, onSaved }) {
       open
       title={`Edit enquiry from ${e.name}`}
       submitLabel="Save changes"
-      fields={MANUAL_FIELDS}
+      fields={fields}
       initialValues={{
         name: e.name,
         email: e.email,

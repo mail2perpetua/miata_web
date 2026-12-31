@@ -15,12 +15,13 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
   const { run, busy } = useApiAction();
   const [note, setNote] = useState('');
 
-  const apply = (promise, success) =>
+  const apply = (promise, success, then) =>
     run(() => promise, {
       success,
       onDone: (res) => {
         state.setData(res.data);
         onChange();
+        then?.(res.data);
       },
     });
 
@@ -106,7 +107,12 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
               label="Status"
               value={e.status}
               options={ENQUIRY_STATUSES}
-              onChange={(ev) => apply(api.patch(`/admin/enquiries/${e.id}`, { status: ev.target.value }), 'Status updated')}
+              // Converting an enquiry goes straight on to "Add student"; the button below reopens it if it is closed.
+              onChange={(ev) =>
+                apply(api.patch(`/admin/enquiries/${e.id}`, { status: ev.target.value }), 'Status updated', (saved) => {
+                  if (saved.status === 'converted' && !saved.student) onAddStudent(saved);
+                })
+              }
             />
             <TextField
               label="Follow-up date"

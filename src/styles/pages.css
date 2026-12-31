@@ -1820,16 +1820,18 @@
   .offer-cell {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     white-space: nowrap;
   }
 
   /* One line per letter the enquiry has: its type, then its status */
+  /* A fixed width, so the menu button sits in the same place on every row */
   .offer-cell__letters {
     display: inline-flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+    width: 180px;
   }
 
   .offer-cell__letter {
@@ -1838,7 +1840,9 @@
     gap: 6px;
   }
 
+  /* Both types take the same width, so their statuses line up */
   .offer-cell__type {
+    width: 88px;
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--text-muted);
