@@ -109,8 +109,8 @@ export default function EnquiriesPage() {
       path: `/admin/enquiries/${e.id}`,
       title: `Delete the enquiry from ${e.name}?`,
       message: lettersPhrase(e.offerStatuses)
-        ? `The enquiry, its follow-up notes and ${lettersPhrase(e.offerStatuses)} are deleted permanently.`
-        : 'The enquiry and its follow-up notes are deleted permanently.',
+        ? `The enquiry and ${lettersPhrase(e.offerStatuses)} are deleted permanently.`
+        : 'The enquiry is deleted permanently.',
       success: 'Enquiry deleted',
       onDone: refresh,
     });

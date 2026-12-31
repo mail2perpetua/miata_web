@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { FileCheck, FileText, Mail, Phone, RefreshCw, Send, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, InfoList, Modal, PageLoader, SelectField, StatusBadge, TextArea, TextField } from '@/components';
+import { Alert, Button, InfoList, Modal, PageLoader, SelectField, StatusBadge, TextField } from '@/components';
 import { useApiAction } from '@/hooks/useApiAction';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
@@ -13,7 +12,6 @@ import { OfferStatusBadge } from './OfferLetterModal';
 export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter, onAddStudent }) {
   const state = useFetch(`/admin/enquiries/${enquiryId}`);
   const { run, busy } = useApiAction();
-  const [note, setNote] = useState('');
 
   const apply = (promise, success, then) =>
     run(() => promise, {
@@ -138,53 +136,6 @@ export function EnquiryDetailModal({ enquiryId, onClose, onChange, onOfferLetter
               </div>
             )
           )}
-
-          <div>
-            <div className="field__label" style={{ marginBottom: 8 }}>
-              Follow-up notes
-            </div>
-            <form
-              className="stack"
-              style={{ gap: 8 }}
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                if (!note.trim()) return;
-                apply(api.post(`/admin/enquiries/${e.id}/notes`, { note: note.trim() }), 'Note added').then(() => setNote(''));
-              }}
-            >
-              <TextArea
-                label="Add a note"
-                value={note}
-                onChange={(ev) => setNote(ev.target.value)}
-                rows={2}
-                placeholder="e.g. Called the student, sent the brochure"
-              />
-              <div className="form-actions">
-                <Button type="submit" size="sm" icon={Send} disabled={!note.trim()}>
-                  Add note
-                </Button>
-              </div>
-            </form>
-            <ul className="list" style={{ marginTop: 8 }}>
-              {e.notes.map((n) => (
-                <li key={n.id} className="list__item" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                  <div className="list__main">
-                    <div className="list__title" style={{ whiteSpace: 'pre-wrap', fontWeight: 500 }}>
-                      {n.note}
-                    </div>
-                    <div className="list__sub">
-                      {n.authorName ?? 'System'} · {formatDateTime(n.createdAt)}
-                    </div>
-                  </div>
-                </li>
-              ))}
-              {e.notes.length === 0 && (
-                <li className="muted" style={{ padding: '8px 0' }}>
-                  No notes yet.
-                </li>
-              )}
-            </ul>
-          </div>
         </div>
       )}
     </Modal>
